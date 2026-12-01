@@ -17,13 +17,15 @@ import { useApp } from '../../context/AppContext.jsx';
 import { pipelineStatus, PIPELINE_STATUS_TONE } from '../../utils/pipelineForm.js';
 import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
 
-// Compact column set — everything else (offer in hand, hiring location,
-// expected availability, added-by, activity history…) lives in the drawer
-// that opens on row click, so the table never needs a horizontal scrollbar.
+// Pipeline ID and Experience get their own sortable columns, same as Job
+// Candidates — everything else (offer in hand, hiring location, expected
+// availability, added-by, activity history…) still lives in the drawer that
+// opens on row click.
 const COLUMNS = [
   { key: 'name', label: 'Name', sortable: true },
+  { key: 'code', label: 'Pipeline ID', sortable: true },
   { key: 'position', label: 'Position', sortable: true },
-  { key: 'experience', label: 'Experience' },
+  { key: 'totalExp', label: 'Experience', sortable: true },
   { key: 'ctc', label: 'CTC (Current → Expected)' },
   { key: 'noticeDays', label: 'Notice', sortable: true },
   { key: 'currentLocation', label: 'Location', sortable: true },
@@ -80,7 +82,9 @@ export default function PipelineCandidatesPage() {
   const view = useCollectionView(all, {
     searchFields: ['name', 'email', 'phone', 'position', 'organisation', 'code'],
     pageSize: 25,
-    initialSort: { key: 'createdAt', dir: 'desc' },
+    // Pipeline ID ascending by default — stable, same as Job Candidates.
+    // Click "Experience" to sort highest-to-lowest (or again for the reverse).
+    initialSort: { key: 'code', dir: 'asc' },
     // Archived candidates are hidden until the Status filter asks for them.
     initialFilters: { statusLabel: (r) => r.statusLabel !== 'Archived' },
   });
@@ -170,9 +174,9 @@ export default function PipelineCandidatesPage() {
                 </td>
               )}
               <td>
-                <span className="ta-cell-cand__name">{r.name}</span><br />
-                <span className="ta-cell-cand__sub">{r.code}</span>
+                <span className="ta-cell-cand__name">{r.name}</span>
               </td>
+              <td><Tag tone="grey">{r.code}</Tag></td>
               <td>
                 <span className="ta-cell-strong">{r.position}</span><br />
                 <span className="ta-cell-sub">{r.organisation}</span>
