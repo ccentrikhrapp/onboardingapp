@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CountryPhoneInput from '../../components/common/CountryPhoneInput.jsx';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
@@ -21,10 +21,24 @@ import { getOffer } from '../../api/offers.js';
 import { applicationFromDb } from '../../api/mappers.js';
 import { initialsOf, formatDate } from '../../utils/format.js';
 import { APP_STATUS, stageIndexForStatus, stageBadgeForStatus } from '../../constants/statuses.js';
-import { nameError, emailError, phoneError, locationError, urlError, numberError, notPastDateError } from '../../utils/validation.js';
+import { nameError, emailError, phoneError, locationError, urlError, numberError, notPastDateError, fileUploadError } from '../../utils/validation.js';
 import { NOTICE_OPTIONS } from '../../utils/candidateForm.js';
 import { summarizeDocuments } from '../../utils/documentRules.js';
 import PreOfferDocuments from '../../components/candidate/PreOfferDocuments.jsx';
+import { uploadResume } from '../../api/resumes.js';
+import ResumeViewer from '../../components/ta/ResumeViewer.jsx';
+
+/* Same label/value row CandidateProfilePage.jsx uses for its read-only
+   summary — duplicated locally rather than shared, matching how that
+   page already keeps its own copy rather than exporting one. */
+function Info({ label, value }) {
+  return (
+    <div className="ta-info__item">
+      <span className="ta-info__label">{label}</span>
+      <span className="ta-info__value">{value || '—'}</span>
+    </div>
+  );
+}
 
 // The backend logs one application_events row per internal action (per TA
 // click, per document review, per reassignment) — useful for TA/HR's own
@@ -117,6 +131,8 @@ function formFromApp(app) {
     highestQualification: app.education?.[0]?.qualification || '',
     noticePeriod: app.professional.noticePeriod || '',
     lastWorkingDay: app.professional.lastWorkingDay || '',
+    currentCTC: app.professional.currentCTC || '',
+    expectedCTC: app.professional.expectedCTC || '',
   };
 }
 
@@ -184,6 +200,8 @@ function adaptRemote(a) {
     professional: a.professional || {},
     education: a.education || [],
     additional: a.additional || {},
+    resumePath: a.resumePath || null,
+    resumeMeta: a.resumeMeta || null,
   };
 }
 
@@ -197,6 +215,13 @@ export default function MyApplicationPage() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null); // populated from app when Edit is opened
   const [formErrors, setFormErrors] = useState({});
+  // TA-created-candidate verification screen only: view (read-only, default)
+  // -> edit (correct fields) -> review (final recap) -> Approve & Submit.
+  const [verifyStep, setVerifyStep] = useState('view');
+  const [newResume, setNewResume] = useState(null); // { path, meta } once a replacement is uploaded this session
+  const [resumeUploading, setResumeUploading] = useState(false);
+  const [verifySubmitted, setVerifySubmitted] = useState(false);
+  const resumeInputRef = useRef(null);
   const [rounds, setRounds] = useState([]);
   const [docs, setDocs] = useState([]);
   const [offer, setOffer] = useState(null);
@@ -384,7 +409,31 @@ export default function MyApplicationPage() {
     if (Number(expToNumber(f.experience)) > 0 && !f.noticePeriod) e.noticePeriod = 'Notice period is required.';
     const rel = numberError(f.relevantExperience, { required: false, label: 'relevant experience', min: 0, max: 60 }); if (rel) e.relevantExperience = rel;
     const lwd = notPastDateError(f.lastWorkingDay, { required: false, label: 'last working day' }); if (lwd) e.lastWorkingDay = lwd;
+    const cctc = numberError(f.currentCTC, { required: false, label: 'current CTC' }); if (cctc) e.currentCTC = cctc;
+    const ectc = numberError(f.expectedCTC, { required: false, label: 'expected CTC' }); if (ectc) e.expectedCTC = ectc;
+    if (!app.resumePath && !newResume) e.resume = 'Please upload your resume before submitting.';
     return e;
+  };
+
+  // Replaces the resume shown/submitted on the verification screen — mandatory
+  // only when no resume exists yet (validateVerify enforces that), otherwise
+  // a clean swap for an outdated one. Uploads straight to the candidate's own
+  // storage folder via their real session, same as the original apply form.
+  const handleResumeFile = async (fileList) => {
+    const file = fileList?.[0];
+    if (!file) return;
+    const err = fileUploadError(file, { allowedExt: ['pdf', 'doc', 'docx'], maxMB: 5 });
+    if (err) { toast.error(err); return; }
+    setResumeUploading(true);
+    try {
+      const { path, meta } = await runUpload('Resume', () => uploadResume(file, null, candidateSupabase));
+      setNewResume({ path, meta });
+      setFormErrors((fe) => ({ ...fe, resume: undefined }));
+    } catch (e2) {
+      toast.error(e2.message || 'Could not upload resume.');
+    } finally {
+      setResumeUploading(false);
+    }
   };
 
   const saveEdit = async () => {
@@ -422,12 +471,20 @@ export default function MyApplicationPage() {
     try {
       await verifyTaCandidate(app.id, {
         personal: { ...app.personal, firstName: form.firstName, lastName: form.lastName, email: form.email, mobile: form.phone, currentLocation: form.currentLocation },
-        professional: { ...app.professional, totalExperience: expToNumber(form.experience), relevantExperience: form.relevantExperience, currentCompany: form.currentCompany, currentJobTitle: form.currentJobTitle, noticePeriod: form.noticePeriod, lastWorkingDay: form.lastWorkingDay },
+        professional: {
+          ...app.professional, totalExperience: expToNumber(form.experience), relevantExperience: form.relevantExperience,
+          currentCompany: form.currentCompany, currentJobTitle: form.currentJobTitle, noticePeriod: form.noticePeriod,
+          lastWorkingDay: form.lastWorkingDay, currentCTC: form.currentCTC, expectedCTC: form.expectedCTC,
+        },
         education: [{ ...(app.education?.[0] || {}), qualification: form.highestQualification }],
         additional: { ...app.additional, portfolio: form.portfolio },
+        ...(newResume ? { resumePath: newResume.path, resumeMeta: newResume.meta } : {}),
       });
-      toast.success('Application verified and submitted!');
-      load();
+      // Shown as its own persistent screen (see the DRAFT-branch render below)
+      // rather than just a toast — `load()` only runs once the candidate
+      // continues, so a double-click here can't resubmit (the button and the
+      // whole form are gone the instant this flips).
+      setVerifySubmitted(true);
     } catch (e2) {
       toast.error(e2.message || 'Could not submit your application.');
     } finally {
@@ -439,65 +496,176 @@ export default function MyApplicationPage() {
   // corrects it here before it enters the normal pipeline. Nothing about the
   // rest of this page (progress donut, pipeline stages, documents) applies
   // yet, so this renders as its own screen rather than folding into the
-  // dashboard below.
+  // dashboard below. Three steps: view (read-only, default — just Approve if
+  // it's all correct) -> edit (only if something needs fixing) -> review
+  // (final recap before actually submitting).
   if (status === 'DRAFT' && form) {
+    if (verifySubmitted) {
+      return (
+        <div className="cx-page cx-page--narrow">
+          <div className="cx-success">
+            <span className="cx-success__check"><Icon name="CheckCircle2" size={26} /></span>
+            <h1 className="cx-page__title">Your details have been successfully verified and submitted.</h1>
+            <p className="cx-page__sub" style={{ marginBottom: 20 }}>Our Talent Acquisition team will take it from here.</p>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <Button iconRight="ArrowRight" onClick={load}>Continue to your dashboard</Button>
+          </div>
+        </div>
+      );
+    }
+
+    const resumeFileName = newResume?.meta?.name || (app.resumePath ? app.resumePath.split('/').pop() : null);
+    const ctcLabel = (v) => (v ? `₹ ${v}` : '—');
+
+    const summary = (
+      <>
+        <Card title="Personal details">
+          <div className="ta-info">
+            <Info label="Full name" value={`${form.firstName} ${form.lastName}`.trim()} />
+            <Info label="Email" value={form.email} />
+            <Info label="Phone number" value={form.phone} />
+            <Info label="Current location" value={form.currentLocation} />
+          </div>
+        </Card>
+        <div style={{ height: 16 }} />
+        <Card title="Professional details">
+          <div className="ta-info">
+            <Info label="Position applied for" value={app.jobTitle} />
+            <Info label="Current organisation" value={form.currentCompany} />
+            <Info label="Current job title" value={form.currentJobTitle} />
+            <Info label="Total experience" value={form.experience} />
+            <Info label="Relevant experience" value={form.relevantExperience ? `${form.relevantExperience} years` : '—'} />
+            <Info label="Current CTC" value={ctcLabel(form.currentCTC)} />
+            <Info label="Expected CTC" value={ctcLabel(form.expectedCTC)} />
+            <Info label="Notice period" value={form.noticePeriod} />
+            <Info label="Last working day" value={form.lastWorkingDay ? formatDate(form.lastWorkingDay) : '—'} />
+            <Info label="Highest qualification" value={form.highestQualification} />
+            <Info label="Portfolio / LinkedIn" value={form.portfolio} />
+          </div>
+        </Card>
+        <div style={{ height: 16 }} />
+        <Card title="Resume">
+          {newResume ? (
+            <div className="ta-note ta-note--info"><Icon name="FileText" size={14} /> New resume ready to submit: {resumeFileName}</div>
+          ) : (
+            <ResumeViewer resumePath={app.resumePath} resumeMeta={app.resumeMeta} client={candidateSupabase} />
+          )}
+        </Card>
+      </>
+    );
+
+    if (verifyStep === 'edit') {
+      return (
+        <div className="cx-page cx-page--form">
+          <div className="cx-page__head">
+            <h1 className="cx-page__title">Edit your details</h1>
+            <p className="cx-page__sub">Update only what's wrong, then review before submitting.</p>
+          </div>
+          <Card>
+            <FieldGrid>
+              <Field label="First name" required error={formErrors.firstName}>
+                <Input value={form.firstName} error={formErrors.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} />
+              </Field>
+              <Field label="Last name" required error={formErrors.lastName}>
+                <Input value={form.lastName} error={formErrors.lastName} onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} />
+              </Field>
+              <Field label="Email" required error={formErrors.email}>
+                <Input type="email" value={form.email} error={formErrors.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+              </Field>
+              <Field label="Phone number" required error={formErrors.phone}>
+                <CountryPhoneInput value={form.phone} error={formErrors.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
+              </Field>
+              <Field label="Current location" required error={formErrors.currentLocation}>
+                <Input value={form.currentLocation} error={formErrors.currentLocation} onChange={(e) => setForm((f) => ({ ...f, currentLocation: e.target.value }))} />
+              </Field>
+              <Field label="Total experience" required error={formErrors.experience}>
+                <Select value={form.experience} error={formErrors.experience} placeholder="Select" options={EXP_OPTIONS} onChange={(e) => setForm((f) => ({ ...f, experience: e.target.value }))} />
+              </Field>
+              <Field label="Relevant experience (years)" hint="Optional" error={formErrors.relevantExperience}>
+                <Input type="number" min="0" value={form.relevantExperience} error={formErrors.relevantExperience} onChange={(e) => setForm((f) => ({ ...f, relevantExperience: e.target.value }))} />
+              </Field>
+              <Field label="Current company">
+                <Input value={form.currentCompany} onChange={(e) => setForm((f) => ({ ...f, currentCompany: e.target.value }))} />
+              </Field>
+              <Field label="Current job title">
+                <Input value={form.currentJobTitle} onChange={(e) => setForm((f) => ({ ...f, currentJobTitle: e.target.value }))} />
+              </Field>
+              <Field label="Highest qualification">
+                <Input value={form.highestQualification} onChange={(e) => setForm((f) => ({ ...f, highestQualification: e.target.value }))} />
+              </Field>
+              <Field label="Notice period" required={Number(expToNumber(form.experience)) > 0} error={formErrors.noticePeriod}>
+                <Select value={form.noticePeriod} error={formErrors.noticePeriod} placeholder="Select" options={NOTICE_OPTIONS} onChange={(e) => setForm((f) => ({ ...f, noticePeriod: e.target.value }))} />
+              </Field>
+              <Field label="Last working day" hint="Optional — if you already know it" error={formErrors.lastWorkingDay}>
+                <Input type="date" value={form.lastWorkingDay} error={formErrors.lastWorkingDay} onChange={(e) => setForm((f) => ({ ...f, lastWorkingDay: e.target.value }))} />
+              </Field>
+              <Field label="Current CTC (per annum)" hint="Optional" error={formErrors.currentCTC}>
+                <Input type="number" min="0" value={form.currentCTC} error={formErrors.currentCTC} onChange={(e) => setForm((f) => ({ ...f, currentCTC: e.target.value }))} />
+              </Field>
+              <Field label="Expected CTC (per annum)" hint="Optional" error={formErrors.expectedCTC}>
+                <Input type="number" min="0" value={form.expectedCTC} error={formErrors.expectedCTC} onChange={(e) => setForm((f) => ({ ...f, expectedCTC: e.target.value }))} />
+              </Field>
+              <Field label="Portfolio / LinkedIn URL" hint="Optional" error={formErrors.portfolio} full>
+                <Input value={form.portfolio} error={formErrors.portfolio} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, portfolio: e.target.value }))} />
+              </Field>
+            </FieldGrid>
+          </Card>
+          <div style={{ height: 16 }} />
+          <Card title="Resume">
+            <ResumeViewer resumePath={newResume?.path || app.resumePath} resumeMeta={newResume?.meta || app.resumeMeta} client={candidateSupabase} />
+            <div style={{ marginTop: 12 }}>
+              <input ref={resumeInputRef} type="file" accept=".pdf,.doc,.docx" hidden onChange={(e) => handleResumeFile(e.target.files)} />
+              <Button variant="ghost" icon="Upload" onClick={() => resumeInputRef.current?.click()} disabled={resumeUploading}>
+                {resumeUploading ? 'Uploading…' : (app.resumePath || newResume) ? 'Replace resume' : 'Upload resume'}
+              </Button>
+              {formErrors.resume && (
+                <div className="ta-field__error" style={{ marginTop: 6 }}><Icon name="AlertCircle" size={12} /> {formErrors.resume}</div>
+              )}
+            </div>
+          </Card>
+          <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+            <Button
+              iconRight="ArrowRight"
+              onClick={() => {
+                const e = validateVerify(form);
+                setFormErrors(e);
+                if (Object.keys(e).length) { toast.error('Please fix the highlighted fields.'); return; }
+                setVerifyStep('review');
+              }}
+            >
+              Review Changes
+            </Button>
+            <Button variant="ghost" onClick={() => setVerifyStep('view')}>Cancel</Button>
+          </div>
+        </div>
+      );
+    }
+
+    // verifyStep === 'view' (default) or 'review' (after Edit Details) — same
+    // read-only recap either way, only the heading/copy and back-action differ.
     return (
       <div className="cx-page cx-page--form">
         <div className="cx-page__head">
-          <h1 className="cx-page__title">Please verify your application</h1>
+          <h1 className="cx-page__title">{verifyStep === 'review' ? 'Review & confirm' : 'Please verify your application'}</h1>
           <p className="cx-page__sub">
-            Our Talent Acquisition team prepared this application from your resume{app.jobTitle && app.jobTitle !== 'General Application' ? ` for ${app.jobTitle}` : ''}.
-            Review the details below, correct anything that's wrong, and submit — you don't need to start from scratch.
+            {verifyStep === 'review'
+              ? "Here's everything that will be submitted. Go back to Edit Details if anything still needs fixing."
+              : `Our Talent Acquisition team prepared this application from your resume${app.jobTitle && app.jobTitle !== 'General Application' ? ` for ${app.jobTitle}` : ''}. If everything below looks right, just approve it — otherwise, edit what's wrong.`}
           </p>
         </div>
-        <Card>
-          <FieldGrid>
-            <Field label="First name" required error={formErrors.firstName}>
-              <Input value={form.firstName} error={formErrors.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} />
-            </Field>
-            <Field label="Last name" required error={formErrors.lastName}>
-              <Input value={form.lastName} error={formErrors.lastName} onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} />
-            </Field>
-            <Field label="Email" required error={formErrors.email}>
-              <Input type="email" value={form.email} error={formErrors.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
-            </Field>
-            <Field label="Phone number" required error={formErrors.phone}>
-              <CountryPhoneInput value={form.phone} error={formErrors.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
-            </Field>
-            <Field label="Current location" required error={formErrors.currentLocation}>
-              <Input value={form.currentLocation} error={formErrors.currentLocation} onChange={(e) => setForm((f) => ({ ...f, currentLocation: e.target.value }))} />
-            </Field>
-            <Field label="Total experience" required error={formErrors.experience}>
-              <Select value={form.experience} error={formErrors.experience} placeholder="Select" options={EXP_OPTIONS} onChange={(e) => setForm((f) => ({ ...f, experience: e.target.value }))} />
-            </Field>
-            <Field label="Relevant experience (years)" hint="Optional" error={formErrors.relevantExperience}>
-              <Input type="number" min="0" value={form.relevantExperience} error={formErrors.relevantExperience} onChange={(e) => setForm((f) => ({ ...f, relevantExperience: e.target.value }))} />
-            </Field>
-            <Field label="Current company">
-              <Input value={form.currentCompany} onChange={(e) => setForm((f) => ({ ...f, currentCompany: e.target.value }))} />
-            </Field>
-            <Field label="Current job title">
-              <Input value={form.currentJobTitle} onChange={(e) => setForm((f) => ({ ...f, currentJobTitle: e.target.value }))} />
-            </Field>
-            <Field label="Highest qualification">
-              <Input value={form.highestQualification} onChange={(e) => setForm((f) => ({ ...f, highestQualification: e.target.value }))} />
-            </Field>
-            <Field label="Notice period" required={Number(expToNumber(form.experience)) > 0} error={formErrors.noticePeriod}>
-              <Select value={form.noticePeriod} error={formErrors.noticePeriod} placeholder="Select" options={NOTICE_OPTIONS} onChange={(e) => setForm((f) => ({ ...f, noticePeriod: e.target.value }))} />
-            </Field>
-            <Field label="Last working day" hint="Optional — if you already know it" error={formErrors.lastWorkingDay}>
-              <Input type="date" value={form.lastWorkingDay} error={formErrors.lastWorkingDay} onChange={(e) => setForm((f) => ({ ...f, lastWorkingDay: e.target.value }))} />
-            </Field>
-            <Field label="Portfolio / LinkedIn URL" hint="Optional" error={formErrors.portfolio} full>
-              <Input value={form.portfolio} error={formErrors.portfolio} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, portfolio: e.target.value }))} />
-            </Field>
-          </FieldGrid>
-        </Card>
+        {summary}
+        {formErrors.resume && (
+          <div className="ta-note ta-note--err" style={{ marginTop: 12 }}><Icon name="AlertCircle" size={14} /> {formErrors.resume}</div>
+        )}
         <div className="cx-formbar">
-          <span className="cx-formbar__note">By submitting, you confirm that the information above is accurate.</span>
-          <Button iconRight="ArrowRight" onClick={saveVerify} disabled={resubmitting}>
-            {resubmitting ? 'Submitting…' : 'Verify & Submit Application'}
-          </Button>
+          <span className="cx-formbar__note">By approving, you confirm that the information above is accurate.</span>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <Button variant="ghost" icon="Pencil" onClick={() => setVerifyStep('edit')} disabled={resubmitting}>Edit Details</Button>
+            <Button iconRight="ArrowRight" onClick={saveVerify} disabled={resubmitting}>
+              {resubmitting ? 'Submitting…' : 'Approve & Submit'}
+            </Button>
+          </div>
         </div>
       </div>
     );

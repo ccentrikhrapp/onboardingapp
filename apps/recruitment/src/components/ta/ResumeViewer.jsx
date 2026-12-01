@@ -15,7 +15,7 @@ function formatBytes(n) {
    ~175KB renderer) was making the candidate page itself heavy and slow to
    load — this panel only ever requests a lightweight signed URL, never the
    file's bytes, so the resume's size has no effect on this page at all. */
-export default function ResumeViewer({ resumePath, resumeMeta }) {
+export default function ResumeViewer({ resumePath, resumeMeta, client }) {
   const [state, setState] = useState({ status: 'loading', url: null, downloadUrl: null, error: null });
 
   const fileName = resumeMeta?.name || (resumePath ? resumePath.split('/').pop() : 'Resume');
@@ -25,12 +25,12 @@ export default function ResumeViewer({ resumePath, resumeMeta }) {
     if (!resumePath) { setState({ status: 'missing', url: null, downloadUrl: null, error: null }); return undefined; }
 
     setState({ status: 'loading', url: null, downloadUrl: null, error: null });
-    Promise.all([resumeUrl(resumePath), resumeUrl(resumePath, true)])
+    Promise.all([resumeUrl(resumePath, false, client), resumeUrl(resumePath, true, client)])
       .then(([url, downloadUrl]) => { if (!cancelled) setState({ status: 'ready', url, downloadUrl, error: null }); })
       .catch((e) => { if (!cancelled) setState({ status: 'error', url: null, downloadUrl: null, error: e.message || 'Could not access this resume. You may not have permission, or the file may no longer exist.' }); });
 
     return () => { cancelled = true; };
-  }, [resumePath]);
+  }, [resumePath, client]);
 
   const open = () => {
     if (state.url) window.open(state.url, '_blank', 'noopener');

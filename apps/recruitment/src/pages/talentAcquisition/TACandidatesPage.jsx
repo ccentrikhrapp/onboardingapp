@@ -272,8 +272,10 @@ export default function TACandidatesPage() {
   const view = useCollectionView(rows, {
     searchFields: ['name', 'email', 'phone', 'candidateCode', 'code', 'job', 'department', 'source', 'noticePeriod', 'assignedToName', 'status'],
     pageSize: 30,
-    // Highest experience first, freshest last.
-    initialSort: { key: 'experience', dir: 'desc' },
+    // Candidate ID ascending by default — a stable row order that doesn't
+    // reshuffle as new candidates are added. Click "Experience" to sort
+    // highest-to-fresher (or again for fresher-to-highest).
+    initialSort: { key: 'candidateCode', dir: 'asc' },
     initialFilters: Object.keys(initialFilters).length ? initialFilters : undefined,
   });
 

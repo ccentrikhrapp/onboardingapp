@@ -10,7 +10,7 @@
 // Supabase's own auth flow, not this endpoint — see the class comment on
 // why that's deliberately out of scope for this pass).
 //
-// Body: { applicationId, personal?, professional?, education?, additional? }
+// Body: { applicationId, personal?, professional?, education?, additional?, resumePath?, resumeMeta? }
 
 import { fail, ok, preflight } from "../_shared/http.ts";
 import { addEvent, notify, queueEmail } from "../_shared/workflow.ts";
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   const svc = serviceClient();
   const { data: app } = await svc
     .from("applications")
-    .select("id, status, source, job_id, personal, professional, education, additional, resume_path, candidates(id, profile_id), jobs(id, title, status, experience, description, responsibilities, required_skills, preferred_skills, qualifications)")
+    .select("id, status, source, job_id, personal, professional, education, additional, resume_path, resume_meta, candidates(id, profile_id), jobs(id, title, status, experience, description, responsibilities, required_skills, preferred_skills, qualifications)")
     .eq("id", body.applicationId)
     .maybeSingle();
   if (!app) return fail("NOT_FOUND", "Application not found.", 404);
@@ -65,6 +65,11 @@ Deno.serve(async (req) => {
   const professional = { ...app.professional, ...(body.professional ?? {}) };
   const education = body.education ?? app.education;
   const additional = { ...app.additional, ...(body.additional ?? {}) };
+  // A candidate who replaces their resume during verification (see
+  // MyApplicationPage's verification screen) sends the newly uploaded
+  // path/meta here; otherwise the existing resume carries over untouched.
+  const resumePath = body.resumePath ?? app.resume_path;
+  const resumeMeta = body.resumePath ? (body.resumeMeta ?? null) : app.resume_meta;
 
   const job = app.jobs as any;
 
@@ -84,6 +89,7 @@ Deno.serve(async (req) => {
     .from("applications")
     .update({
       personal, professional, education, additional,
+      resume_path: resumePath, resume_meta: resumeMeta,
       status: "SUBMITTED",
       submitted_at: new Date().toISOString(), current_version: 2,
       ats_score: atsScore,
@@ -93,7 +99,7 @@ Deno.serve(async (req) => {
 
   await svc.from("application_versions").insert({
     application_id: app.id, version: 2,
-    payload: { personal, professional, education, additional, resume_path: app.resume_path },
+    payload: { personal, professional, education, additional, resume_path: resumePath },
   });
 
   const candidateName = `${personal.firstName} ${personal.lastName}`.trim();
