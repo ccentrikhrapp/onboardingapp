@@ -121,7 +121,7 @@ function AtsCard({ ats, rounds }) {
       <div className="ta-ats__row">
         {metrics.map(([label, value]) => (
           <div key={label} className="ta-ats__tile">
-            <ScoreRing value={value} size={56} stroke={6} color="var(--ta-ink)" />
+            <ScoreRing value={value} size={56} stroke={6} color="var(--ta-blue)" />
             <div className="ta-ats__label">{label}</div>
           </div>
         ))}
@@ -131,7 +131,7 @@ function AtsCard({ ats, rounds }) {
             <span>ATS Match Score</span>
             <Tag tone={ATS_RECOMMENDATION_TONE[ats.recommendation] || 'grey'}>{ats.recommendation}</Tag>
           </div>
-          <ScoreRing value={ats.overall} size={86} stroke={9} color="var(--ta-ink)" />
+          <ScoreRing value={ats.overall} size={86} stroke={9} />
           {totalReq > 0 && <span className="ta-cell-sub">{ats.matchedSkills.length} of {totalReq} requirements matched</span>}
         </div>
       </div>
@@ -613,7 +613,7 @@ export default function TACandidateDetailPage() {
   };
 
   return (
-    <div className="ta-mono">
+    <div>
       <TAHeader />
 
       <div className="ta-candnav">

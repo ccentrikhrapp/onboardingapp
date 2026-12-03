@@ -2996,43 +2996,6 @@
   .ta-sk { animation: none; }
 }
 
-/* ---------- Monochrome theme — Job Candidates list + detail page only ----------
-   Everything below is scoped under .ta-mono (the root wrapper of
-   TACandidatesPage.jsx / TACandidateDetailPage.jsx only) — no other page is
-   affected. Every tag/avatar/accent color used on these two pages collapses
-   to black/white/grey; status that used to be color-coded (rejected/done)
-   is still distinguishable by icon + weight, just not by hue. */
-.ta-mono .ta-tag--blue, .ta-mono .ta-tag--violet, .ta-mono .ta-tag--amber,
-.ta-mono .ta-tag--teal, .ta-mono .ta-tag--green, .ta-mono .ta-tag--red {
-  background: var(--ta-surface-soft); color: var(--ta-ink); border: 1px solid var(--ta-line);
-}
-.ta-mono .ta-tag--grey { background: var(--ta-surface-soft); color: var(--ta-text-soft); border: 1px solid var(--ta-line); }
-.ta-mono .ta-avatar--pink, .ta-mono .ta-avatar--amber, .ta-mono .ta-avatar--green,
-.ta-mono .ta-avatar--lavender, .ta-mono .ta-avatar--blue, .ta-mono .ta-avatar--peach {
-  background: var(--ta-ink); color: #fff;
-}
-.ta-mono .ta-btn--gradient { background: var(--ta-ink); box-shadow: none; }
-.ta-mono .ta-btn--gradient:hover { background: #000; box-shadow: none; }
-.ta-mono .ta-pilltabs__tab.active { background: var(--ta-ink); box-shadow: none; }
-.ta-mono .ta-workflow-card { border-left-color: var(--ta-ink); }
-.ta-mono .ta-workflow-pill { background: var(--ta-surface-soft); color: var(--ta-ink); }
-.ta-mono .ta-candnav__jobtitle { color: var(--ta-ink); }
-.ta-mono .ta-stagesteps__step.is-current .ta-stagesteps__dot {
-  border-color: var(--ta-ink); background: var(--ta-ink); color: #fff; box-shadow: 0 0 0 4px var(--ta-surface-soft);
-}
-.ta-mono .ta-stagesteps__step.is-done .ta-stagesteps__dot { border-color: var(--ta-ink); background: var(--ta-ink); color: #fff; }
-.ta-mono .ta-stagesteps__step.is-rejected .ta-stagesteps__dot { border-color: var(--ta-text-mute); background: var(--ta-text-mute); color: #fff; }
-.ta-mono .ta-stagesteps__step.is-rejected .ta-stagesteps__label { color: var(--ta-ink); }
-.ta-mono .ta-infostrip__item--blue, .ta-mono .ta-infostrip__item--green,
-.ta-mono .ta-infostrip__item--purple, .ta-mono .ta-infostrip__item--orange,
-.ta-mono .ta-infostrip__item--teal {
-  background: var(--ta-surface-soft); color: var(--ta-ink); border: 1px solid var(--ta-line);
-}
-.ta-mono .ta-infostrip__item svg, .ta-mono .ta-infostrip__item .material-symbols-outlined { background: #fff; color: var(--ta-ink); }
-.ta-mono .ta-stagesteps-days { background: var(--ta-surface-soft); }
-.ta-mono .ta-stagesteps-days__n, .ta-mono .ta-stagesteps-days__label { color: var(--ta-ink); }
-.ta-mono .ta-stagesteps-eta { background: var(--ta-surface-soft); color: var(--ta-ink); }
-
 /* ---------- Material Symbols (Icon.jsx) ---------- */
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
@@ -3091,16 +3054,16 @@
 .ta-weekgrid__slot { border-bottom: 1px solid var(--ta-line-soft); }
 
 .ta-ievent {
-  position: absolute; left: 3px; right: 3px; min-height: 22px;
-  border: 1px solid transparent; border-radius: 8px; padding: 3px 6px;
-  display: flex; flex-direction: column; gap: 0; text-align: left; cursor: pointer;
+  position: absolute; left: 3px; right: 3px; min-height: 60px;
+  border: 1px solid transparent; border-radius: 8px; padding: 5px 7px;
+  display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
   font-family: inherit; overflow: hidden; z-index: 1;
 }
 .ta-ievent:hover { z-index: 2; box-shadow: var(--ta-shadow-hover, 0 4px 14px rgba(0,0,0,0.08)); }
-.ta-ievent__time { font-size: 9.5px; font-weight: 700; opacity: 0.85; }
-.ta-ievent__title { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ta-ievent__sub { font-size: 10px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ta-ievent__avatars { display: flex; margin-top: 2px; }
+.ta-ievent__time { font-size: 10px; font-weight: 700; opacity: 0.85; line-height: 1.3; }
+.ta-ievent__title { font-size: 11.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-ievent__sub { font-size: 10.5px; opacity: 0.8; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-ievent__avatars { display: flex; margin-top: 3px; }
 .ta-ievent__avatars .ta-avatar { margin-left: -6px; border: 1.5px solid #fff; }
 .ta-ievent__avatars .ta-avatar:first-child { margin-left: 0; }
 .ta-ievent.is-cancelled { opacity: 0.5; text-decoration: line-through; }
