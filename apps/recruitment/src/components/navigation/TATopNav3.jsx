@@ -12,6 +12,7 @@ const NAV = [
   { to: '/ta/candidates', label: 'Candidates' },
   { to: '/ta/jobs', label: 'Jobs' },
   { to: '/ta/pipeline', label: 'Pipeline' },
+  { to: '/ta/interviews', label: 'Interview' },
 ];
 const TEAMS_NAV = { to: '/ta/team', label: 'Teams' };
 

@@ -44,6 +44,7 @@ const CreateCandidatePage = lazy(() => import('../pages/talentAcquisition/Create
 const BulkUploadCandidatesPage = lazy(() => import('../pages/talentAcquisition/BulkUploadCandidatesPage.jsx'));
 const PipelineCandidatesPage = lazy(() => import('../pages/talentAcquisition/PipelineCandidatesPage.jsx'));
 const PipelineBulkUploadPage = lazy(() => import('../pages/talentAcquisition/PipelineBulkUploadPage.jsx'));
+const TAInterviewsPage = lazy(() => import('../pages/talentAcquisition/TAInterviewsPage.jsx'));
 
 const SettingsPage = lazy(() => import('../pages/shared/SettingsPage.jsx'));
 const ProfilePage = lazy(() => import('../pages/shared/ProfilePage.jsx'));
@@ -114,6 +115,7 @@ export default function AppRoutes() {
         <Route path="/ta/candidates/bulk-upload" element={<BulkUploadCandidatesPage />} />
         <Route path="/ta/candidates/:candidateId/documents/:documentId/verify" element={<TADocumentVerifyPage />} />
         <Route path="/ta/candidates/:candidateId" element={<TACandidateDetailPage />} />
+        <Route path="/ta/interviews" element={<TAInterviewsPage />} />
         <Route path="/ta/jobs" element={<TAJobsPage />} />
         <Route path="/ta/jobs/:jobId" element={<TAJobDetailPage />} />
         <Route path="/ta/team" element={<RoleRoute allow="team"><TAManagementPage /></RoleRoute>} />

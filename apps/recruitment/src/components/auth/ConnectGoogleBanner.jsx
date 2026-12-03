@@ -5,9 +5,13 @@ import { SITE_URL } from '../../lib/supabase.js';
 import { callFn } from '../../api/client.js';
 
 const DISMISS_KEY = 'ccx_gconnect_dismissed';
-// These two accounts are password-only (see AuthContext) — Google can never
-// actually be connected for them, so don't show a banner promising a feature
-// that can't work for this account.
+// These two accounts are password-only (see AuthContext) — the normal
+// Connect Google button below is a Supabase Auth sign-in, which isn't safe
+// to run against them, so their "needs Meet" case uses the standalone
+// Calendar-only flow (oauth-google-authorize/callback, see
+// GoogleWorkspaceCard.jsx) instead. Their "needs email" case never applies —
+// Email Settings (App Password) already covers that for them — so this
+// banner only ever offers the Meet prompt for this group.
 const PASSWORD_ONLY_EMAILS = ['sarthak.tyagi@ccentrik.com', 'sachin.chaudhary@ccentrik.com'];
 
 /* Staff sign in with basic Google identity only. Sending email and creating
@@ -37,15 +41,28 @@ export default function ConnectGoogleBanner({ needCalendar = false, settingsPath
   // Email: the person's own App Password (Settings -> Email, like the CRM), or a connected
   // Google account, or a server-side company mailbox. Google is otherwise needed only for
   // Meet links (Talent Acquisition), which is a calendar permission.
+  const passwordOnly = profile?.email && PASSWORD_ONLY_EMAILS.includes(profile.email.toLowerCase());
   const emailOk = status && (status.mailSaved || status.connected || status.mailConfigured);
-  const needsEmail = status && !emailOk;
+  // Password-only accounts set email up via App Password, never via this
+  // banner's "Connect Google" path (status.connected can't reflect a
+  // sign-in-based grant they never made) — so needsEmail never applies here.
+  const needsEmail = status && !emailOk && !passwordOnly;
   const needsMeet = status && emailOk && needCalendar && !status.calendar;
-  if (profile?.email && PASSWORD_ONLY_EMAILS.includes(profile.email.toLowerCase())) return null;
   if (!status || dismissed || (!needsEmail && !needsMeet)) return null;
 
   const connect = async () => {
     setBusy(true);
     setProblem('');
+    if (passwordOnly) {
+      try {
+        const { url } = await callFn('oauth-google-authorize', { body: {} });
+        window.location.href = url;
+      } catch {
+        setProblem("We couldn't open Google. Please try again.");
+        setBusy(false);
+      }
+      return;
+    }
     const { error } = await connectGoogle(`${SITE_URL}${window.location.pathname}`);
     if (error) {
       setProblem("We couldn't open Google. Please try again.");

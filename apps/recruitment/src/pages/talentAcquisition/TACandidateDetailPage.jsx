@@ -35,6 +35,17 @@ import {
 } from '../../constants/statuses.js';
 import { formatDate } from '../../utils/format.js';
 
+// Real, not fabricated: just the candidate's own stated notice period,
+// reframed as an estimated joining ETA. "Immediate" -> 0 days; anything
+// unparsed (custom text, blank) -> null, so the card hides rather than
+// show a wrong number.
+function estimatedJoinDays(noticePeriod) {
+  if (!noticePeriod) return null;
+  if (/immediate/i.test(noticePeriod)) return 0;
+  const m = noticePeriod.match(/\d+/);
+  return m ? Number(m[0]) : null;
+}
+
 const IN_INTERVIEW = [
   APP_STATUS.INTERVIEW_PLANNING, APP_STATUS.INTERVIEW_IN_PROGRESS,
   APP_STATUS.INTERVIEW_PASSED, APP_STATUS.INTERVIEW_FAILED,
@@ -77,26 +88,41 @@ function ScoreRing({ value = 0, size = 128, stroke = 12, color = 'var(--ta-coral
   );
 }
 
+// advance/further_review/not_progressing -> 100/50/0, averaged across every
+// round that actually has feedback yet. Returns null (never 0) when no round
+// has been scored, so the tile can hide instead of showing a misleading 0%.
+function avgInterviewScore(rounds) {
+  const scores = (rounds || [])
+    .map((r) => r.interview_feedback?.[0]?.decision)
+    .filter(Boolean)
+    .map((d) => ({ advance: 100, further_review: 50, not_progressing: 0 }[d]));
+  if (!scores.length) return null;
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+}
+
 /* Server-computed match between this application and its job (see
    supabase/functions/_shared/ats.ts) — informational for TA, never gates
    the review actions below it. Every number here is a real computed
-   field (ats.*) — nothing invented. */
-function AtsCard({ ats }) {
+   field (ats.* or derived from already-loaded interview feedback) —
+   nothing invented. */
+function AtsCard({ ats, rounds }) {
   if (!ats) return null;
   const metrics = [
-    ['Skills', ats.skillsMatch],
-    ['Experience', ats.experienceMatch],
-    ['JD Keywords', ats.jdKeywordMatch],
-    ['Education', ats.educationMatch],
+    ['Skills match', ats.skillsMatch],
+    ['Experience match', ats.experienceMatch],
+    ['JD Keywords match', ats.jdKeywordMatch],
+    ['Education match', ats.educationMatch],
   ];
+  const interviewScore = avgInterviewScore(rounds);
+  if (interviewScore != null) metrics.push(['Avg Interview Score', interviewScore]);
   const totalReq = (ats.matchedSkills?.length || 0) + (ats.missingSkills?.length || 0);
   return (
     <div className="ta-ats">
       <div className="ta-ats__row">
         {metrics.map(([label, value]) => (
           <div key={label} className="ta-ats__tile">
-            <div className="ta-ats__pct">{value}%</div>
-            <div className="ta-ats__label">{label} match</div>
+            <ScoreRing value={value} size={56} stroke={6} color="var(--ta-ink)" />
+            <div className="ta-ats__label">{label}</div>
           </div>
         ))}
 
@@ -105,7 +131,7 @@ function AtsCard({ ats }) {
             <span>ATS Match Score</span>
             <Tag tone={ATS_RECOMMENDATION_TONE[ats.recommendation] || 'grey'}>{ats.recommendation}</Tag>
           </div>
-          <ScoreRing value={ats.overall} size={86} stroke={9} />
+          <ScoreRing value={ats.overall} size={86} stroke={9} color="var(--ta-ink)" />
           {totalReq > 0 && <span className="ta-cell-sub">{ats.matchedSkills.length} of {totalReq} requirements matched</span>}
         </div>
       </div>
@@ -587,7 +613,7 @@ export default function TACandidateDetailPage() {
   };
 
   return (
-    <>
+    <div className="ta-mono">
       <TAHeader />
 
       <div className="ta-candnav">
@@ -701,6 +727,15 @@ export default function TACandidateDetailPage() {
                 <span className="ta-stagesteps-days__label">day{daysInStage === 1 ? '' : 's'} in current stage</span>
               </div>
             )}
+            {!rejected && app.status !== APP_STATUS.EMPLOYEE && estimatedJoinDays(pr.noticePeriod) != null && (
+              <div className="ta-stagesteps-eta">
+                <Icon name="Trophy" size={18} />
+                <div>
+                  <span className="ta-stagesteps-eta__n">{estimatedJoinDays(pr.noticePeriod)}</span>
+                  <span className="ta-stagesteps-eta__label">Days to Join (ETA)</span>
+                </div>
+              </div>
+            )}
           </div>
         )}
         {app.status === APP_STATUS.RETURNED && (
@@ -718,7 +753,7 @@ export default function TACandidateDetailPage() {
       </Card>
       <div style={{ height: 14 }} />
 
-      <AtsCard ats={app.atsScore} />
+      <AtsCard ats={app.atsScore} rounds={rounds} />
 
       {/* ---------- Candidate info nav — exactly four tiles. Documents is a
           recruitment-workflow stage (see the stepper below, not a tile),
@@ -1165,6 +1200,6 @@ export default function TACandidateDetailPage() {
           />
         </Field>
       </Modal>
-    </>
+    </div>
   );
 }

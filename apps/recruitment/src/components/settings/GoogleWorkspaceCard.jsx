@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import Icon from '../common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { callFn } from '../../api/client.js';
 
 // Same restriction as ConnectGoogleBanner.jsx — these two accounts are
-// password-only (see AuthContext); Google can never actually be connected
-// for them, so this never offers a button that can't work.
+// password-only (see AuthContext). The normal Connect Google flow below is a
+// Supabase Auth *sign-in*, which isn't safe to run against an account that
+// already has a password identity — so these two instead use a standalone
+// Calendar-only OAuth flow (oauth-google-authorize/callback) that never
+// touches their session, writing into the exact same google_oauth_tokens
+// table. Email for these two stays on the App Password path (Email Settings)
+// — this card, for them, only ever grants Calendar/Meet access.
 const PASSWORD_ONLY_EMAILS = ['sarthak.tyagi@ccentrik.com', 'sachin.chaudhary@ccentrik.com'];
 
 /* Compact, single-row settings card — wired to this app's own, already
@@ -15,25 +21,52 @@ const PASSWORD_ONLY_EMAILS = ['sarthak.tyagi@ccentrik.com', 'sachin.chaudhary@cc
    gmail.send + calendar.events grant ConnectGoogleBanner already asks for. */
 export default function GoogleWorkspaceCard() {
   const { connectGoogle, profile } = useAuth();
+  const toast = useToast();
   const [status, setStatus] = useState({ loading: true, connected: false });
   const [connecting, setConnecting] = useState(false);
 
+  const passwordOnly = profile?.email && PASSWORD_ONLY_EMAILS.includes(profile.email.toLowerCase());
+
   const refresh = () => {
     callFn('google-connection', { body: {} })
-      .then((d) => setStatus({ loading: false, connected: d.connected }))
+      .then((d) => setStatus({ loading: false, connected: passwordOnly ? d.calendar : d.connected }))
       .catch(() => setStatus({ loading: false, connected: false }));
   };
   useEffect(refresh, []);
 
-  const passwordOnly = profile?.email && PASSWORD_ONLY_EMAILS.includes(profile.email.toLowerCase());
-
-  // Nothing here can actually work for a password-only account — Email
-  // Settings (App Password) already covers everything it's able to do for
-  // them, so showing a second, contradictory "Connected" card is just noise.
-  if (passwordOnly) return null;
+  // Only relevant for the password-only standalone flow — the normal
+  // sign-in-based Connect Google round-trips through a full page reload too,
+  // so it already picks up its new status via the refresh() above on remount.
+  useEffect(() => {
+    if (!passwordOnly) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('google_connected')) {
+      toast.success('Google Calendar connected. Meet links will now be real meetings.');
+      refresh();
+    } else if (params.get('google_error')) {
+      toast.error("Couldn't connect Google Calendar. Please try again.");
+    }
+    if (params.has('google_connected') || params.has('google_error')) {
+      params.delete('google_connected');
+      params.delete('google_error');
+      const qs = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passwordOnly]);
 
   const connect = async () => {
     setConnecting(true);
+    if (passwordOnly) {
+      try {
+        const { url } = await callFn('oauth-google-authorize', { body: {} });
+        window.location.href = url;
+      } catch (err) {
+        toast.error(err.message || "Couldn't open Google sign-in. Please try again.");
+        setConnecting(false);
+      }
+      return;
+    }
     const { error } = await connectGoogle(`${window.location.origin}${window.location.pathname}`);
     if (error) setConnecting(false);
   };
@@ -46,7 +79,7 @@ export default function GoogleWorkspaceCard() {
   if (status.loading) return null;
 
   return (
-    <section style={card} aria-label="Google Workspace settings">
+    <section style={card} aria-label={passwordOnly ? 'Google Calendar settings' : 'Google Workspace settings'}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={logo}>
           <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -58,11 +91,13 @@ export default function GoogleWorkspaceCard() {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>Google Workspace</span>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>{passwordOnly ? 'Google Calendar' : 'Google Workspace'}</span>
             <span style={status.connected ? pillOn : pillOff}>{status.connected ? 'Connected' : 'Not connected'}</span>
           </div>
           <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6b7280' }}>
-            {status.connected ? profile?.email : 'Real Meet links + sending from your Gmail'}
+            {status.connected
+              ? profile?.email
+              : passwordOnly ? 'Real Meet links for interviews (email keeps using your App Password)' : 'Real Meet links + sending from your Gmail'}
           </p>
         </div>
 

@@ -1742,17 +1742,17 @@
 .ta-candnav .ta-topbar__back { margin: 0; }
 .ta-candnav__crumb { font-size: 12.5px; font-weight: 700; color: var(--ta-ink); }
 .ta-candnav__pos { font-size: 12.5px; font-weight: 600; color: var(--ta-text-soft); margin-right: auto; }
-.ta-candnav__jobtitle { font-weight: 700; color: #5C3DD6; }
+.ta-candnav__jobtitle { font-weight: 700; color: var(--ta-blue-ink); }
 .ta-candnav__btns { display: flex; gap: 8px; }
 .ta-candnav__btns .ta-btn { padding: 6px 14px; min-height: 32px; font-size: 12.5px; }
 
 /* ---------- Candidate profile — gradient accents (reference match) ---------- */
 .ta-btn--pill { border-radius: 999px; }
 .ta-btn--gradient {
-  background: linear-gradient(135deg, #7C4FF0, #4A1FB8); color: #fff; border-color: transparent;
-  box-shadow: 0 6px 16px -6px rgba(124, 79, 240, 0.55);
+  background: var(--ta-blue); color: #fff; border-color: transparent;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ta-blue) 55%, transparent);
 }
-.ta-btn--gradient:hover { background: linear-gradient(135deg, #8A61F2, #5A2FD0); box-shadow: 0 8px 20px -6px rgba(124, 79, 240, 0.65); }
+.ta-btn--gradient:hover { background: var(--ta-blue-ink); box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--ta-blue) 65%, transparent); }
 .ta-select--pill { border-radius: 999px; padding-left: 16px; }
 
 /* Compact structured info strip — a horizontal row of individually rounded,
@@ -1792,15 +1792,15 @@
 }
 .ta-pilltabs__tab:hover { background: var(--ta-surface-soft); }
 .ta-pilltabs__tab.active {
-  background: linear-gradient(135deg, #7C4FF0, #4A1FB8); color: #fff; border-color: transparent;
-  box-shadow: 0 6px 16px -6px rgba(124, 79, 240, 0.55);
+  background: var(--ta-blue); color: #fff; border-color: transparent;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ta-blue) 55%, transparent);
 }
 
-.ta-workflow-card { border-left: 4px solid #7C4FF0; }
+.ta-workflow-card { border-left: 4px solid var(--ta-blue); }
 .ta-workflow-pill {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 12px; border-radius: 999px; margin-bottom: 8px;
-  background: #EEE8FD; color: #5C3DD6; font-size: 11.5px; font-weight: 700;
+  background: var(--ta-blue-wash); color: var(--ta-blue-ink); font-size: 11.5px; font-weight: 700;
 }
 .ta-workflow-title { font-size: 16px; font-weight: 700; color: var(--ta-ink); }
 
@@ -2217,11 +2217,11 @@
   background: var(--ta-surface); border: 2px solid var(--ta-line); color: var(--ta-text-mute);
 }
 .ta-stagesteps__label { font-size: 12.5px; font-weight: 600; color: var(--ta-text-mute); text-align: center; }
-.ta-stagesteps__step.is-current .ta-stagesteps__dot { border-color: #5C3DD6; color: #fff; background: #5C3DD6; box-shadow: 0 0 0 4px #EEE8FD; }
+.ta-stagesteps__step.is-current .ta-stagesteps__dot { border-color: var(--ta-blue); color: #fff; background: var(--ta-blue); box-shadow: 0 0 0 4px var(--ta-blue-wash); }
 .ta-stagesteps__step.is-current .ta-stagesteps__label { color: var(--ta-ink); font-weight: 700; }
 .ta-stagesteps__step.is-rejected .ta-stagesteps__dot { border-color: var(--tag-red-fg); color: #fff; background: var(--tag-red-fg); }
 .ta-stagesteps__step.is-rejected .ta-stagesteps__label { color: var(--tag-red-fg); font-weight: 700; }
-.ta-stagesteps__step.is-done .ta-stagesteps__dot { border-color: #0DB787; background: #0DB787; color: #fff; }
+.ta-stagesteps__step.is-done .ta-stagesteps__dot { border-color: var(--ta-blue); background: var(--ta-blue); color: #fff; }
 .ta-stagesteps__step.is-done .ta-stagesteps__label { color: var(--ta-text-soft); }
 .ta-stagesteps__sep { flex: 1; height: 2px; background: var(--ta-line); margin: 15px -2px 0; min-width: 16px; }
 .ta-stagesteps__sep.is-done { background: #0DB787; }
@@ -2235,20 +2235,27 @@
 }
 .ta-stagesteps-days__n { display: block; font-size: 20px; font-weight: 800; color: var(--ta-coral-ink); }
 .ta-stagesteps-days__label { font-size: 10.5px; color: var(--ta-coral-ink); }
+.ta-stagesteps-eta {
+  flex-shrink: 0; margin-top: 18px; padding: 10px 18px; border-radius: 12px;
+  background: var(--ta-blue-wash); color: var(--ta-blue-ink);
+  display: flex; align-items: center; gap: 10px; min-width: 150px;
+}
+.ta-stagesteps-eta__n { display: block; font-size: 20px; font-weight: 800; }
+.ta-stagesteps-eta__label { display: block; font-size: 10.5px; }
 
 /* ---------- ATS match (candidate profile) ----------
    One flat row of 5 equal-width cards (4 metric tiles + the score card) so
    every card shares the same compact dimensions — nothing stretched tall to
    match an oversized neighbor. */
 .ta-ats { margin-bottom: 14px; }
-.ta-ats__row { display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; gap: 10px; }
+.ta-ats__row { display: grid; grid-template-columns: repeat(6, 1fr); align-items: stretch; gap: 10px; }
 .ta-ats__tile {
   background: var(--ta-surface); border: 1px solid var(--ta-line); border-radius: var(--ta-radius-sm);
-  box-shadow: var(--ta-shadow); padding: 12px 14px;
-  display: flex; flex-direction: column; justify-content: center;
+  box-shadow: var(--ta-shadow); padding: 12px 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
 }
 .ta-ats__pct { font-size: 20px; font-weight: 800; color: var(--ta-ink); letter-spacing: -0.4px; }
-.ta-ats__label { font-size: 11px; color: var(--ta-text-soft); margin-top: 2px; }
+.ta-ats__label { font-size: 11px; color: var(--ta-text-soft); text-align: center; }
 .ta-ats__score {
   background: var(--ta-surface); border: 1px solid var(--ta-line); border-radius: var(--ta-radius-sm);
   box-shadow: var(--ta-shadow); padding: 10px 12px;
@@ -2988,6 +2995,120 @@
   .ta-page > *, .ta-kpi, .ta-sidebar, .ta-main { animation: none; transition: none; }
   .ta-sk { animation: none; }
 }
+
+/* ---------- Monochrome theme — Job Candidates list + detail page only ----------
+   Everything below is scoped under .ta-mono (the root wrapper of
+   TACandidatesPage.jsx / TACandidateDetailPage.jsx only) — no other page is
+   affected. Every tag/avatar/accent color used on these two pages collapses
+   to black/white/grey; status that used to be color-coded (rejected/done)
+   is still distinguishable by icon + weight, just not by hue. */
+.ta-mono .ta-tag--blue, .ta-mono .ta-tag--violet, .ta-mono .ta-tag--amber,
+.ta-mono .ta-tag--teal, .ta-mono .ta-tag--green, .ta-mono .ta-tag--red {
+  background: var(--ta-surface-soft); color: var(--ta-ink); border: 1px solid var(--ta-line);
+}
+.ta-mono .ta-tag--grey { background: var(--ta-surface-soft); color: var(--ta-text-soft); border: 1px solid var(--ta-line); }
+.ta-mono .ta-avatar--pink, .ta-mono .ta-avatar--amber, .ta-mono .ta-avatar--green,
+.ta-mono .ta-avatar--lavender, .ta-mono .ta-avatar--blue, .ta-mono .ta-avatar--peach {
+  background: var(--ta-ink); color: #fff;
+}
+.ta-mono .ta-btn--gradient { background: var(--ta-ink); box-shadow: none; }
+.ta-mono .ta-btn--gradient:hover { background: #000; box-shadow: none; }
+.ta-mono .ta-pilltabs__tab.active { background: var(--ta-ink); box-shadow: none; }
+.ta-mono .ta-workflow-card { border-left-color: var(--ta-ink); }
+.ta-mono .ta-workflow-pill { background: var(--ta-surface-soft); color: var(--ta-ink); }
+.ta-mono .ta-candnav__jobtitle { color: var(--ta-ink); }
+.ta-mono .ta-stagesteps__step.is-current .ta-stagesteps__dot {
+  border-color: var(--ta-ink); background: var(--ta-ink); color: #fff; box-shadow: 0 0 0 4px var(--ta-surface-soft);
+}
+.ta-mono .ta-stagesteps__step.is-done .ta-stagesteps__dot { border-color: var(--ta-ink); background: var(--ta-ink); color: #fff; }
+.ta-mono .ta-stagesteps__step.is-rejected .ta-stagesteps__dot { border-color: var(--ta-text-mute); background: var(--ta-text-mute); color: #fff; }
+.ta-mono .ta-stagesteps__step.is-rejected .ta-stagesteps__label { color: var(--ta-ink); }
+.ta-mono .ta-infostrip__item--blue, .ta-mono .ta-infostrip__item--green,
+.ta-mono .ta-infostrip__item--purple, .ta-mono .ta-infostrip__item--orange,
+.ta-mono .ta-infostrip__item--teal {
+  background: var(--ta-surface-soft); color: var(--ta-ink); border: 1px solid var(--ta-line);
+}
+.ta-mono .ta-infostrip__item svg, .ta-mono .ta-infostrip__item .material-symbols-outlined { background: #fff; color: var(--ta-ink); }
+.ta-mono .ta-stagesteps-days { background: var(--ta-surface-soft); }
+.ta-mono .ta-stagesteps-days__n, .ta-mono .ta-stagesteps-days__label { color: var(--ta-ink); }
+.ta-mono .ta-stagesteps-eta { background: var(--ta-surface-soft); color: var(--ta-ink); }
+
+/* ---------- Material Symbols (Icon.jsx) ---------- */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal; font-style: normal;
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1; vertical-align: middle; flex-shrink: 0;
+  white-space: nowrap; word-wrap: normal; direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  color: currentColor;
+}
+
+/* ---------- Interview Calendar (TAInterviewsPage) ---------- */
+.ta-icalendar { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) {
+  .ta-icalendar { grid-template-columns: 1fr; }
+}
+.ta-icalendar__side { position: sticky; top: 14px; }
+
+.ta-minical { background: var(--ta-surface); border: 1px solid var(--ta-line); border-radius: var(--ta-radius); padding: 14px; }
+.ta-minical__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ta-minical__dow { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: var(--ta-text-soft); margin-bottom: 4px; }
+.ta-minical__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.ta-minical__day {
+  aspect-ratio: 1; border: 0; background: transparent; border-radius: 999px; font-size: 12.5px;
+  color: var(--ta-text); cursor: pointer; position: relative; font-family: inherit;
+}
+.ta-minical__day:hover { background: var(--ta-surface-soft); }
+.ta-minical__day.is-selected { background: var(--ta-coral); color: #fff; font-weight: 700; }
+.ta-minical__day.has-events::after {
+  content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 999px; background: var(--ta-coral);
+}
+.ta-minical__day.is-selected.has-events::after { background: #fff; }
+
+.ta-icalendar__main .ta-card__body { padding: 0; overflow-x: auto; }
+
+.ta-weekgrid {
+  display: grid; grid-template-columns: 56px repeat(7, minmax(120px, 1fr)); grid-auto-rows: auto;
+  min-width: 920px;
+}
+.ta-weekgrid__corner { border-bottom: 1px solid var(--ta-line); }
+.ta-weekgrid__daycol-head {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px;
+  border-bottom: 1px solid var(--ta-line); border-left: 1px solid var(--ta-line-soft);
+}
+.ta-weekgrid__daycol-head.is-today .ta-cell-strong { color: var(--ta-coral-ink, var(--ta-coral)); }
+.ta-weekgrid__hours {
+  grid-column: 1; display: grid; grid-template-rows: repeat(9, 56px);
+}
+.ta-weekgrid__hour { font-size: 10.5px; color: var(--ta-text-soft); text-align: right; padding-right: 6px; transform: translateY(-6px); }
+.ta-weekgrid__daycol {
+  position: relative; border-left: 1px solid var(--ta-line-soft);
+  display: grid; grid-template-rows: repeat(9, 56px);
+}
+.ta-weekgrid__slot { border-bottom: 1px solid var(--ta-line-soft); }
+
+.ta-ievent {
+  position: absolute; left: 3px; right: 3px; min-height: 22px;
+  border: 1px solid transparent; border-radius: 8px; padding: 3px 6px;
+  display: flex; flex-direction: column; gap: 0; text-align: left; cursor: pointer;
+  font-family: inherit; overflow: hidden; z-index: 1;
+}
+.ta-ievent:hover { z-index: 2; box-shadow: var(--ta-shadow-hover, 0 4px 14px rgba(0,0,0,0.08)); }
+.ta-ievent__time { font-size: 9.5px; font-weight: 700; opacity: 0.85; }
+.ta-ievent__title { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-ievent__sub { font-size: 10px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-ievent__avatars { display: flex; margin-top: 2px; }
+.ta-ievent__avatars .ta-avatar { margin-left: -6px; border: 1.5px solid #fff; }
+.ta-ievent__avatars .ta-avatar:first-child { margin-left: 0; }
+.ta-ievent.is-cancelled { opacity: 0.5; text-decoration: line-through; }
+
+.ta-ievent--blue { background: var(--tag-blue-bg); color: var(--tag-blue-fg); }
+.ta-ievent--violet { background: var(--tag-violet-bg); color: var(--tag-violet-fg); }
+.ta-ievent--teal { background: var(--tag-teal-bg); color: var(--tag-teal-fg); }
+.ta-ievent--grey { background: var(--tag-grey-bg); color: var(--tag-grey-fg); }
 
 /* The landing/front-door page now lives in styles/welcome.css (imported
    directly by WelcomePage.jsx) — this old two-card version is gone. */

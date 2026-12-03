@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import TAHeader from '../../components/ta/TAHeader.jsx';
+import Card from '../../components/ta/Card.jsx';
+import Icon from '../../components/common/Icon.jsx';
+import { listInterviewRoundsInRange } from '../../api/interviews.js';
+import { initialsOf } from '../../utils/format.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const GRID_START_HOUR = 9;
+const GRID_END_HOUR = 18;
+const GRID_MINUTES = (GRID_END_HOUR - GRID_START_HOUR) * 60;
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function startOfWeek(d) {
+  const date = new Date(d);
+  const day = (date.getDay() + 6) % 7; // Monday = 0
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() - day);
+  return date;
+}
+function startOfMonth(d) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+function addDays(d, n) {
+  return new Date(d.getTime() + n * DAY_MS);
+}
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/* Platform -> the existing pastel tag tone, reused as-is rather than
+   inventing new colors (coral stays the one brand accent, per the
+   dashboard-reskin discussion — this just borrows the same tone system
+   every status badge in the app already uses). */
+function toneOf(round) {
+  if (round.meeting_type === 'in_person') return 'teal';
+  if (round.meeting_platform === 'teams') return 'violet';
+  if (round.meeting_platform === 'google_meet') return 'blue';
+  return 'grey';
+}
+
+function candidateName(r) {
+  return `${r.applications?.candidates?.first_name || ''} ${r.applications?.candidates?.last_name || ''}`.trim() || 'Candidate';
+}
+
+function EventCard({ round, style, onClick }) {
+  const panelists = (round.interview_assignments || []).map((a) => a.interview_panelists).filter(Boolean);
+  const tone = toneOf(round);
+  const when = new Date(round.scheduled_at);
+  const cancelled = round.status === 'cancelled';
+  return (
+    <button
+      type="button"
+      className={`ta-ievent ta-ievent--${tone}${cancelled ? ' is-cancelled' : ''}`}
+      style={style}
+      onClick={onClick}
+      title={`${round.name} — ${candidateName(round)}`}
+    >
+      <span className="ta-ievent__time">{when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+      <span className="ta-ievent__title">{round.name}</span>
+      <span className="ta-ievent__sub">{candidateName(round)}</span>
+      {panelists.length > 0 && (
+        <span className="ta-ievent__avatars">
+          {panelists.slice(0, 3).map((p, i) => (
+            <span key={p.email || i} className="ta-avatar ta-avatar--sm">{initialsOf(p.name)}</span>
+          ))}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function MiniMonth({ month, selected, onPick, onPrevMonth, onNextMonth, markedDays }) {
+  const first = startOfMonth(month);
+  const firstWeekday = (first.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(month.getFullYear(), month.getMonth(), d));
+
+  return (
+    <div className="ta-minical">
+      <div className="ta-minical__head">
+        <span className="ta-cell-strong">{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+        <span style={{ display: 'flex', gap: 2 }}>
+          <button type="button" className="ta-iconbtn" onClick={onPrevMonth} aria-label="Previous month"><Icon name="ChevronLeft" size={15} /></button>
+          <button type="button" className="ta-iconbtn" onClick={onNextMonth} aria-label="Next month"><Icon name="ChevronRight" size={15} /></button>
+        </span>
+      </div>
+      <div className="ta-minical__dow">
+        {DAY_LABELS.map((d) => <span key={d}>{d[0]}</span>)}
+      </div>
+      <div className="ta-minical__grid">
+        {cells.map((d, i) => {
+          if (!d) return <span key={`blank-${i}`} />;
+          const isSelected = sameDay(d, selected);
+          const hasEvents = markedDays.has(d.toDateString());
+          return (
+            <button
+              key={d.toISOString()}
+              type="button"
+              className={`ta-minical__day${isSelected ? ' is-selected' : ''}${hasEvents ? ' has-events' : ''}`}
+              onClick={() => onPick(d)}
+            >
+              {d.getDate()}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* A week-at-a-glance view of every interview round across every candidate
+   the caller can see (RLS already scopes this the same way the Dashboard's
+   "Upcoming Interviews" card does), plus flat Upcoming/Past lists for
+   anything outside the current week. No calendar library — this app does
+   all date math natively everywhere else, so the grid is hand-built to
+   match that convention instead of pulling in a new dependency. */
+export default function TAInterviewsPage() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('calendar'); // calendar | upcoming | past
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [miniMonth, setMiniMonth] = useState(() => startOfMonth(new Date()));
+  const [rounds, setRounds] = useState(null); // null = loading
+
+  useEffect(() => {
+    let cancelled = false;
+    setRounds(null);
+    let from;
+    let to;
+    if (activeTab === 'calendar') {
+      from = weekStart;
+      to = addDays(weekStart, 7);
+    } else if (activeTab === 'upcoming') {
+      from = new Date();
+      to = addDays(new Date(), 90);
+    } else {
+      from = addDays(new Date(), -365);
+      to = new Date();
+    }
+    listInterviewRoundsInRange(from.toISOString(), to.toISOString())
+      .then((list) => { if (!cancelled) setRounds(activeTab === 'past' ? [...list].reverse() : list); })
+      .catch(() => { if (!cancelled) setRounds([]); });
+    return () => { cancelled = true; };
+  }, [activeTab, weekStart]);
+
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+
+  const roundsByDay = useMemo(() => {
+    const map = new Map();
+    for (const r of rounds || []) {
+      const key = new Date(r.scheduled_at).toDateString();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r);
+    }
+    return map;
+  }, [rounds]);
+
+  const markedDays = useMemo(() => new Set((rounds || []).map((r) => new Date(r.scheduled_at).toDateString())), [rounds]);
+
+  const goToCandidate = (r) => navigate(`/ta/candidates/${r.application_id}`);
+
+  const hourRows = Array.from({ length: GRID_END_HOUR - GRID_START_HOUR }, (_, i) => GRID_START_HOUR + i);
+
+  return (
+    <>
+      <TAHeader title="Interview" subtitle="Schedule, conduct, and track interviews across all your candidates." />
+
+      <div className="ta-btnrow" style={{ marginBottom: 14 }}>
+        {[
+          { key: 'calendar', label: 'Calendar', icon: 'CalendarDays' },
+          { key: 'upcoming', label: 'Upcoming', icon: 'Clock' },
+          { key: 'past', label: 'Past', icon: 'History' },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            className={`ta-btn ta-btn--sm${activeTab === t.key ? '' : ' ta-btn--ghost'}`}
+            onClick={() => setActiveTab(t.key)}
+          >
+            <Icon name={t.icon} size={14} /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'calendar' ? (
+        <div className="ta-icalendar">
+          <div className="ta-icalendar__side">
+            <MiniMonth
+              month={miniMonth}
+              selected={weekStart}
+              markedDays={markedDays}
+              onPick={(d) => { setWeekStart(startOfWeek(d)); setMiniMonth(startOfMonth(d)); }}
+              onPrevMonth={() => setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+              onNextMonth={() => setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+            />
+          </div>
+
+          <Card
+            className="ta-icalendar__main"
+            title={`${weekDays[0].toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} – ${weekDays[6].toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`}
+            action={(
+              <span style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className="ta-iconbtn" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label="Previous week"><Icon name="ChevronLeft" size={16} /></button>
+                <button type="button" className="ta-btn ta-btn--ghost ta-btn--sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>Today</button>
+                <button type="button" className="ta-iconbtn" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label="Next week"><Icon name="ChevronRight" size={16} /></button>
+              </span>
+            )}
+          >
+            {rounds === null ? (
+              <p className="ta-cell-mute">Loading…</p>
+            ) : (
+              <div className="ta-weekgrid">
+                <div className="ta-weekgrid__corner" />
+                {weekDays.map((d) => (
+                  <div key={d.toISOString()} className={`ta-weekgrid__daycol-head${sameDay(d, new Date()) ? ' is-today' : ''}`}>
+                    <span className="ta-cell-sub">{DAY_LABELS[(d.getDay() + 6) % 7]}</span>
+                    <span className="ta-cell-strong">{d.getDate()}</span>
+                  </div>
+                ))}
+
+                <div className="ta-weekgrid__hours">
+                  {hourRows.map((h) => (
+                    <div key={h} className="ta-weekgrid__hour">
+                      {h % 12 === 0 ? 12 : h % 12}{h < 12 ? 'am' : 'pm'}
+                    </div>
+                  ))}
+                </div>
+                {weekDays.map((d) => (
+                  <div key={d.toISOString()} className="ta-weekgrid__daycol">
+                    {hourRows.map((h) => <div key={h} className="ta-weekgrid__slot" />)}
+                    {(roundsByDay.get(d.toDateString()) || []).map((r) => {
+                      const when = new Date(r.scheduled_at);
+                      const minutesFromStart = (when.getHours() - GRID_START_HOUR) * 60 + when.getMinutes();
+                      const top = Math.max(0, (minutesFromStart / GRID_MINUTES) * 100);
+                      const height = Math.max(6, ((r.duration_minutes || 30) / GRID_MINUTES) * 100);
+                      return (
+                        <EventCard
+                          key={r.id}
+                          round={r}
+                          onClick={() => goToCandidate(r)}
+                          style={{ top: `${top}%`, height: `${height}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      ) : (
+        <Card title={activeTab === 'upcoming' ? 'Upcoming interviews' : 'Past interviews'}>
+          {rounds === null ? (
+            <p className="ta-cell-mute">Loading…</p>
+          ) : rounds.length === 0 ? (
+            <p className="ta-cell-mute">{activeTab === 'upcoming' ? 'Nothing scheduled.' : 'No past interviews yet.'}</p>
+          ) : (
+            <div className="ta-stack" style={{ gap: 2 }}>
+              {rounds.map((r) => {
+                const name = candidateName(r);
+                const when = new Date(r.scheduled_at);
+                return (
+                  <button key={r.id} type="button" className="ta-upcoming-row" onClick={() => goToCandidate(r)}>
+                    <span className="ta-upcoming-row__time">
+                      {when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}<br />
+                      {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    <span className="ta-avatar">{initialsOf(name)}</span>
+                    <span className="grow" style={{ minWidth: 0 }}>
+                      <span className="ta-cell-strong" style={{ display: 'block' }}>{name}</span>
+                      <span className="ta-cell-sub">{r.applications?.jobs?.title || r.name}</span>
+                    </span>
+                    <span className={`ta-tag ta-tag--${toneOf(r)}`}>{r.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}

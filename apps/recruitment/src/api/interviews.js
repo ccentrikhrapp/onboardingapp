@@ -50,6 +50,29 @@ export async function listUpcomingInterviews(limit = 6) {
     .then(unwrap);
 }
 
+/** Interview Calendar page: every round (any status — cancelled/completed
+    render too, just de-emphasized) scheduled within [from, to], across every
+    application the caller can see (same implicit RLS scoping as
+    listUpcomingInterviews above). Includes the fields a calendar card needs
+    that the dashboard's "next N" list doesn't: platform/duration (to size
+    and tone the event block) and the panelist roster (for the avatar stack),
+    reusing the exact join already used by listInterviewRounds/
+    TACandidateDetailPage. */
+export function listInterviewRoundsInRange(from, to, client = supabase) {
+  return client
+    .from('interview_rounds')
+    .select(`
+      id, application_id, name, scheduled_at, duration_minutes, status,
+      meeting_type, meeting_platform, meeting_url,
+      applications(candidates(first_name, last_name), jobs(title)),
+      interview_assignments(interview_panelists(name, email, department))
+    `)
+    .gte('scheduled_at', from)
+    .lte('scheduled_at', to)
+    .order('scheduled_at', { ascending: true })
+    .then(unwrap);
+}
+
 export function scheduleInterview(payload) {
   return callFn('schedule-interview', { body: payload });
 }

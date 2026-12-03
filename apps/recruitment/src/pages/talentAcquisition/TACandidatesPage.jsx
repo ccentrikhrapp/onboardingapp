@@ -344,7 +344,7 @@ export default function TACandidatesPage() {
   }, [spKey]);
 
   return (
-    <>
+    <div className="ta-mono">
       <TAHeader title="Job Candidates" subtitle="Manage and track candidates through the recruitment process for open jobs." />
 
       <Toolbar
@@ -455,6 +455,6 @@ export default function TACandidatesPage() {
       {previewId && (
         <CandidatePreviewDrawer applicationId={previewId} onClose={() => setPreviewId(null)} />
       )}
-    </>
+    </div>
   );
 }
