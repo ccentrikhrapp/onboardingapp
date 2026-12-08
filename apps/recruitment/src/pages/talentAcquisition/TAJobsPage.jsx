@@ -28,10 +28,21 @@ const APPLICANTS = {
   none: { label: 'No applicants yet', match: (n) => n === 0 },
 };
 
+// A job's own status (draft/published/closed/archived) was never shown
+// anywhere in this list — only the status of applications against it — so
+// there was no way to notice a job was still a draft (and so invisible to
+// the public careers site) without opening Supabase directly.
+const STATUS_META = {
+  draft: { label: 'Draft', tone: 'grey' },
+  published: { label: 'Published', tone: 'teal' },
+  closed: { label: 'Closed', tone: 'red' },
+  archived: { label: 'Archived', tone: 'grey' },
+};
+
 export default function TAJobsPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { jobs, createJob, updateJob, deleteJob, role } = useApp();
+  const { jobs, createJob, updateJob, deleteJob, setJobStatus, role } = useApp();
   const isSuperAdmin = role === 'admin';
   const [pickedJobs, setPickedJobs] = useState([]);
   // Every TA-workspace role can post a job and edit any posting (matches the
@@ -63,6 +74,7 @@ export default function TAJobsPage() {
   const view = useCollectionView(rows, {
     searchFields: [
       'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description', 'postedBy',
+      (j) => STATUS_META[j.status]?.label || j.status || '',
       (j) => (j.requiredSkills || []).join(' '),
       (j) => (j.preferredSkills || []).join(' '),
       (j) => (j.qualifications || []).join(' '),
@@ -85,12 +97,17 @@ export default function TAJobsPage() {
   const modeOptions = useMemo(() => optionsFor('workMode'), [rows]);
   const typeOptions = useMemo(() => optionsFor('employmentType'), [rows]);
   const locationOptions = useMemo(() => optionsFor('location'), [rows]);
+  const statusOptions = useMemo(
+    () => [...new Set(rows.map((r) => r.status).filter(Boolean))].map((v) => ({ value: v, label: STATUS_META[v]?.label || v })),
+    [rows]
+  );
 
   const strFilter = (key) => (typeof view.filters[key] === 'string' ? view.filters[key] : 'all');
   const activeDept = strFilter('department');
   const activeMode = strFilter('workMode');
   const activeType = strFilter('employmentType');
   const activeLocation = strFilter('location');
+  const activeStatus = strFilter('status');
 
   // "Needs company" is a function filter (no single column value to match),
   // so it's tracked like exp/applicants below rather than via strFilter.
@@ -117,6 +134,7 @@ export default function TAJobsPage() {
     activeMode !== 'all' && { key: 'mode', label: activeMode, onRemove: () => view.setFilter('workMode', 'all') },
     activeType !== 'all' && { key: 'type', label: activeType, onRemove: () => view.setFilter('employmentType', 'all') },
     activeLocation !== 'all' && { key: 'loc', label: activeLocation, onRemove: () => view.setFilter('location', 'all') },
+    activeStatus !== 'all' && { key: 'status', label: STATUS_META[activeStatus]?.label || activeStatus, onRemove: () => view.setFilter('status', 'all') },
     exp !== 'all' && { key: 'exp', label: EXPERIENCE[exp].label, onRemove: () => setExp('all') },
     applicants !== 'all' && { key: 'app', label: APPLICANTS[applicants].label, onRemove: () => setApplicants('all') },
   ].filter(Boolean);
@@ -127,6 +145,7 @@ export default function TAJobsPage() {
     view.setFilter('workMode', 'all');
     view.setFilter('employmentType', 'all');
     view.setFilter('location', 'all');
+    view.setFilter('status', 'all');
     setExp('all');
     setApplicants('all');
   };
@@ -157,6 +176,15 @@ export default function TAJobsPage() {
     }
   };
 
+  const changeJobStatus = async (job, status) => {
+    try {
+      await setJobStatus(job.id, status);
+      toast.success(`${job.title} is now ${STATUS_META[status]?.label.toLowerCase() || status}.`);
+    } catch (e) {
+      toast.error(e.message || 'Could not update the job status.');
+    }
+  };
+
   return (
     <>
       <TAHeader title="Jobs" subtitle={`${jobs.length} open positions · ${totalApplicants} applicants in total`} />
@@ -169,6 +197,7 @@ export default function TAJobsPage() {
           { label: 'Work mode', value: activeMode, onChange: (v) => view.setFilter('workMode', v), options: modeOptions },
           { label: 'Type', value: activeType, onChange: (v) => view.setFilter('employmentType', v), options: typeOptions },
           { label: 'Location', value: activeLocation, onChange: (v) => view.setFilter('location', v), options: locationOptions },
+          { label: 'Status', value: activeStatus, onChange: (v) => view.setFilter('status', v), options: statusOptions },
           { label: 'Experience', value: exp, onChange: setExp, options: Object.entries(EXPERIENCE).map(([value, g]) => ({ value, label: g.label })) },
           { label: 'Applicants', value: applicants, onChange: setApplicants, options: Object.entries(APPLICANTS).map(([value, g]) => ({ value, label: g.label })) },
         ]}
@@ -211,6 +240,7 @@ export default function TAJobsPage() {
             { key: 'postedBy', label: 'Posted By', sortable: true },
             { key: 'createdAt', label: 'Posted On', sortable: true },
             { key: 'deadline', label: 'Apply By', sortable: true },
+            { key: 'status', label: 'Status', sortable: true },
             { key: 'applicants', label: 'Applicants', sortable: true },
             { key: 'actions', label: '' },
           ]}
@@ -235,11 +265,15 @@ export default function TAJobsPage() {
               <td>{j.postedBy ? <span className="ta-cell-mute">{j.postedBy}</span> : <Tag tone="amber">Unknown</Tag>}</td>
               <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
               <td className="ta-cell-mute">{formatDate(j.deadline)}</td>
+              <td><Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag></td>
               <td><Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants}</Tag></td>
               <td>
                 <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
                   <RowMenu items={[
                     ...(canEditJobs ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditingJob(j) }] : []),
+                    ...(canEditJobs && j.status === 'draft' ? [{ label: 'Publish', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
+                    ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
+                    ...(canEditJobs && j.status === 'closed' ? [{ label: 'Reopen', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
                     ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
                   ]} />
                   <button className="ta-iconbtn" onClick={() => navigate(`/ta/jobs/${j.id}`)} aria-label="Open job"><Icon name="ChevronRight" size={17} /></button>
@@ -264,6 +298,7 @@ export default function TAJobsPage() {
                     )}
                     <span className="ta-jobcard__icon"><Icon name="Briefcase" size={16} /></span>
                     {j.code && <Tag tone="grey">{j.code}</Tag>}
+                    <Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag>
                   </span>
                   {(canEditJobs || canManageJobs) && (
                     <span className="ta-jobcard__headactions">

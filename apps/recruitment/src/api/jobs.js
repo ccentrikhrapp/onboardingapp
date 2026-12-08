@@ -81,3 +81,10 @@ export function updateJob(id, payload) {
 export function deleteJob(id) {
   return supabase.from('jobs').delete().eq('id', id).then(unwrap);
 }
+
+/** A true partial update (unlike updateJob, which rewrites every field from
+    its payload) — flips just the status, e.g. publishing a draft that was
+    sitting invisible to the public careers site. */
+export function setJobStatus(id, status) {
+  return supabase.from('jobs').update({ status }).eq('id', id).select(COLUMNS).single().then(unwrap);
+}

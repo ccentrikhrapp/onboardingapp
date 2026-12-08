@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi } from '../api/jobs.js';
+import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi } from '../api/jobs.js';
 import { jobFromDb } from '../api/mappers.js';
 
 /**
@@ -55,6 +55,13 @@ export function AppProvider({ children }) {
     setLiveJobs((prev) => (prev || []).filter((j) => j.id !== id));
   }, []);
 
+  const setJobStatus = useCallback(async (id, status) => {
+    const row = await setJobStatusApi(id, status);
+    const job = jobFromDb(row);
+    setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
+    return job;
+  }, []);
+
   const selectors = useMemo(() => {
     const allJobs = liveJobs || [];
     return {
@@ -77,9 +84,10 @@ export function AppProvider({ children }) {
       createJob,
       updateJob,
       deleteJob,
+      setJobStatus,
       ...selectors,
     }),
-    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, selectors]
+    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, setJobStatus, selectors]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
