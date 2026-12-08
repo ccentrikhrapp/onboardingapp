@@ -59,3 +59,11 @@ verify_jwt = false
 # Public: the one-time invitation token is the credential (see accept-invite).
 [functions.accept-invite]
 verify_jwt = false
+
+# Public: the company website calling in has no Supabase session at all —
+# CAREERS_API_KEY is the credential (see _shared/careersAuth.ts).
+[functions.careers-jobs]
+verify_jwt = false
+
+[functions.careers-apply]
+verify_jwt = false
