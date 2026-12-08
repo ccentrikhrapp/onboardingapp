@@ -97,10 +97,16 @@ Deno.serve(async (req) => {
   if (body.jobId) {
     const { data: jobRow } = await svc
       .from("jobs")
-      .select("id, title, status, deadline, application_limit, experience, description, responsibilities, required_skills, preferred_skills, qualifications")
+      .select("id, title, status, company, deadline, application_limit, experience, description, responsibilities, required_skills, preferred_skills, qualifications")
       .eq("id", body.jobId)
       .maybeSingle();
     if (!jobRow) return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
+    // This endpoint is Ccentrik Infotech's careers site only (see
+    // careers-jobs) — never accept an application against a job id for a
+    // different company, even if the website's own listing was bypassed.
+    if (jobRow.company !== "Ccentrik Infotech") {
+      return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
+    }
     const pastDeadline = jobRow.deadline && new Date(jobRow.deadline) < new Date(new Date().toDateString());
     if (jobRow.status !== "published" || pastDeadline) {
       return fail("JOB_CLOSED", "This role is no longer accepting applications.", 410);

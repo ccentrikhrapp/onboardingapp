@@ -62,7 +62,7 @@ export default function TAJobsPage() {
 
   const view = useCollectionView(rows, {
     searchFields: [
-      'code', 'title', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description',
+      'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description',
       (j) => (j.requiredSkills || []).join(' '),
       (j) => (j.preferredSkills || []).join(' '),
       (j) => (j.qualifications || []).join(' '),
@@ -76,6 +76,11 @@ export default function TAJobsPage() {
 
   // Build a dropdown's options from the values that actually appear in the data.
   const optionsFor = (key) => [...new Set(rows.map((r) => r[key]).filter(Boolean))].sort().map((v) => ({ value: v, label: v }));
+  const companyOptions = useMemo(() => {
+    const opts = optionsFor('company');
+    const unclassifiedCount = rows.filter((r) => !r.company).length;
+    return unclassifiedCount ? [...opts, { value: '__unclassified', label: `Needs company (${unclassifiedCount})` }] : opts;
+  }, [rows]);
   const deptOptions = useMemo(() => optionsFor('department'), [rows]);
   const modeOptions = useMemo(() => optionsFor('workMode'), [rows]);
   const typeOptions = useMemo(() => optionsFor('employmentType'), [rows]);
@@ -86,6 +91,14 @@ export default function TAJobsPage() {
   const activeMode = strFilter('workMode');
   const activeType = strFilter('employmentType');
   const activeLocation = strFilter('location');
+
+  // "Needs company" is a function filter (no single column value to match),
+  // so it's tracked like exp/applicants below rather than via strFilter.
+  const [company, setCompanyKey] = useState('all');
+  const setCompany = (key) => {
+    setCompanyKey(key);
+    view.setFilter('company', key === 'all' ? 'all' : key === '__unclassified' ? (r) => !r.company : key);
+  };
 
   const [exp, setExpKey] = useState('all');
   const setExp = (key) => {
@@ -99,6 +112,7 @@ export default function TAJobsPage() {
   };
 
   const chips = [
+    company !== 'all' && { key: 'company', label: company === '__unclassified' ? 'Needs company' : company, onRemove: () => setCompany('all') },
     activeDept !== 'all' && { key: 'dept', label: activeDept, onRemove: () => view.setFilter('department', 'all') },
     activeMode !== 'all' && { key: 'mode', label: activeMode, onRemove: () => view.setFilter('workMode', 'all') },
     activeType !== 'all' && { key: 'type', label: activeType, onRemove: () => view.setFilter('employmentType', 'all') },
@@ -108,6 +122,7 @@ export default function TAJobsPage() {
   ].filter(Boolean);
 
   const clearAll = () => {
+    setCompany('all');
     view.setFilter('department', 'all');
     view.setFilter('workMode', 'all');
     view.setFilter('employmentType', 'all');
@@ -149,6 +164,7 @@ export default function TAJobsPage() {
       <Toolbar
         search={{ value: view.query, onChange: view.setQuery, placeholder: 'Search by Job ID, title, department…' }}
         filters={[
+          { label: 'Company', value: company, onChange: setCompany, options: companyOptions },
           { label: 'Department', value: activeDept, onChange: (v) => view.setFilter('department', v), options: deptOptions },
           { label: 'Work mode', value: activeMode, onChange: (v) => view.setFilter('workMode', v), options: modeOptions },
           { label: 'Type', value: activeType, onChange: (v) => view.setFilter('employmentType', v), options: typeOptions },
@@ -189,6 +205,7 @@ export default function TAJobsPage() {
           columns={[
             { key: 'code', label: 'Job ID', sortable: true },
             { key: 'job', label: 'Job' },
+            { key: 'company', label: 'Company', sortable: true },
             { key: 'location', label: 'Location / Mode' },
             { key: 'experience', label: 'Experience' },
             { key: 'createdAt', label: 'Posted On', sortable: true },
@@ -208,6 +225,7 @@ export default function TAJobsPage() {
                 <span className="ta-cell-cand__name">{j.title}{j.custom ? ' ' : ''}{j.custom && <Tag tone="blue">New</Tag>}</span><br />
                 <span className="ta-cell-cand__sub">{j.department}</span>
               </td>
+              <td>{j.company ? <span className="ta-cell-mute">{j.company}</span> : <Tag tone="amber">Needs company</Tag>}</td>
               <td>
                 <span className="ta-cell-strong">{j.location || '—'}</span><br />
                 <span className="ta-cell-sub">{j.workMode}{j.employmentType ? ` · ${j.employmentType}` : ''}</span>
@@ -267,6 +285,7 @@ export default function TAJobsPage() {
                   {j.department}{j.requiredSkills?.length ? ` · ${j.requiredSkills.slice(0, 3).join(', ')}` : ''}
                 </div>
                 <div className="ta-jobcard__tags">
+                  {j.company ? <span className="ta-jobcard__tag"><Icon name="Building2" size={11} /> {j.company}</span> : <Tag tone="amber">Needs company</Tag>}
                   {j.employmentType && <span className="ta-jobcard__tag"><Icon name="Clock3" size={11} /> {j.employmentType}</span>}
                   {j.location && <span className="ta-jobcard__tag"><Icon name="MapPin" size={11} /> {j.location}</span>}
                 </div>

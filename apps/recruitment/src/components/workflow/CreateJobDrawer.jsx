@@ -8,6 +8,7 @@ import { notPastDateError, numberError } from '../../utils/validation.js';
 const DEPARTMENTS = ['Sales', 'Human Resource', 'Talent Acquisition', 'SAP ABAP', 'SAP Functional'];
 const WORK_MODES = ['Hybrid', 'Remote', 'On-site'];
 const EMP_TYPES = ['Full-time', 'Contract', 'Internship'];
+export const COMPANIES = ['Ccentrik Infotech', 'Ccentrik Global'];
 
 const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -18,7 +19,7 @@ const planRounds = (text) => String(text ?? '').split(',').map((s) => s.trim()).
 function formFromJob(job) {
   if (!job) {
     return {
-      title: '', department: DEPARTMENTS[0], location: '', workMode: 'Hybrid',
+      title: '', company: COMPANIES[0], department: DEPARTMENTS[0], location: '', workMode: 'Hybrid',
       employmentType: 'Full-time', experience: '', deadline: '', applicationLimit: '',
       interviewPlan: '',
       description: '', responsibilities: '', qualifications: '',
@@ -26,7 +27,10 @@ function formFromJob(job) {
     };
   }
   return {
-    title: job.title || '', department: job.department || DEPARTMENTS[0], location: job.location || '',
+    // No fallback to COMPANIES[0] here (unlike a brand-new job): a job that
+    // predates this field must have its company actively chosen, not
+    // silently defaulted, when it's next opened for editing.
+    title: job.title || '', company: job.company || '', department: job.department || DEPARTMENTS[0], location: job.location || '',
     workMode: job.workMode || 'Hybrid', employmentType: job.employmentType || 'Full-time',
     experience: job.experience || '', deadline: job.deadline || '',
     applicationLimit: job.applicationLimit != null ? String(job.applicationLimit) : '',
@@ -57,6 +61,7 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
   const submit = () => {
     const e = {};
     if (!f.title.trim()) e.title = 'Job title is required.';
+    if (!f.company.trim()) e.company = 'Company is required.';
     if (!f.location.trim()) e.location = 'Location is required.';
     if (!f.experience.trim()) e.experience = 'Experience range is required.';
     if (f.requiredSkills.length === 0) e.requiredSkills = 'Add at least one required skill.';
@@ -77,6 +82,7 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
 
     onCreate({
       title: f.title.trim(),
+      company: f.company,
       department: f.department,
       location: f.location.trim(),
       workMode: f.workMode,
@@ -113,6 +119,9 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
         <Input value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Senior Backend Engineer" error={errors.title} />
       </Field>
       <div className="form-grid">
+        <Field label="Company" required error={errors.company} state={isEdit && !f.company ? 'missing' : undefined}>
+          <Select value={f.company} onChange={(e) => set({ company: e.target.value })} options={COMPANIES} placeholder="Select a company…" />
+        </Field>
         <Field label="Department">
           <Select value={f.department} onChange={(e) => set({ department: e.target.value })} options={DEPARTMENTS} />
         </Field>

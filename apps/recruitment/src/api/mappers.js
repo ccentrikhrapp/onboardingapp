@@ -8,6 +8,9 @@ export function jobFromDb(row) {
     id: row.id,
     code: row.job_code,
     title: row.title,
+    // Left null (not '—') when unset — lets the jobs list tell "legacy job
+    // nobody has classified yet" apart from a field that's simply optional.
+    company: row.company || null,
     department: row.department || '—',
     location: row.location || '—',
     workMode: row.work_mode || '—',

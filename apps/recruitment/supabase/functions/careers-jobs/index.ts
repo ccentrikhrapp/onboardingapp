@@ -31,6 +31,10 @@ Deno.serve(async (req) => {
     .from("jobs")
     .select(COLUMNS)
     .eq("status", "published")
+    // This feed is Ccentrik Infotech's careers site only — Ccentrik Global
+    // openings (and any not-yet-classified job, company = null) never appear
+    // here, even if published.
+    .eq("company", "Ccentrik Infotech")
     .or(`deadline.is.null,deadline.gte.${today}`)
     .order("created_at", { ascending: false });
   if (error) return fail("DB_ERROR", "Could not load jobs.", 500);

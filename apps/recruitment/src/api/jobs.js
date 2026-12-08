@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase.js';
 import { unwrap } from './client.js';
 
 const COLUMNS =
-  'id, job_code, title, department, location, work_mode, employment_type, experience, description, responsibilities, required_skills, qualifications, preferred_skills, benefits, deadline, application_limit, interview_plan, status, created_at';
+  'id, job_code, title, company, department, location, work_mode, employment_type, experience, description, responsibilities, required_skills, qualifications, preferred_skills, benefits, deadline, application_limit, interview_plan, status, created_at';
 
 /** Excludes deadline-passed jobs even on the day they expire, ahead of the
     nightly cron job (close_expired_jobs) that formally closes their status. */
@@ -29,6 +29,7 @@ export function createJob(payload) {
     // which was never a real sequence at all.
     job_code: payload.jobCode || undefined,
     title: payload.title,
+    company: payload.company,
     department: payload.department || null,
     location: payload.location || null,
     work_mode: payload.workMode || null,
@@ -53,6 +54,7 @@ export function createJob(payload) {
 export function updateJob(id, payload) {
   const row = {
     title: payload.title,
+    company: payload.company,
     department: payload.department || null,
     location: payload.location || null,
     work_mode: payload.workMode || null,
