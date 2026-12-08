@@ -62,7 +62,7 @@ export default function TAJobsPage() {
 
   const view = useCollectionView(rows, {
     searchFields: [
-      'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description',
+      'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description', 'postedBy',
       (j) => (j.requiredSkills || []).join(' '),
       (j) => (j.preferredSkills || []).join(' '),
       (j) => (j.qualifications || []).join(' '),
@@ -208,6 +208,7 @@ export default function TAJobsPage() {
             { key: 'company', label: 'Company', sortable: true },
             { key: 'location', label: 'Location / Mode' },
             { key: 'experience', label: 'Experience' },
+            { key: 'postedBy', label: 'Posted By', sortable: true },
             { key: 'createdAt', label: 'Posted On', sortable: true },
             { key: 'deadline', label: 'Apply By', sortable: true },
             { key: 'applicants', label: 'Applicants', sortable: true },
@@ -231,6 +232,7 @@ export default function TAJobsPage() {
                 <span className="ta-cell-sub">{j.workMode}{j.employmentType ? ` · ${j.employmentType}` : ''}</span>
               </td>
               <td className="ta-cell-mute">{j.experience || '—'}</td>
+              <td className="ta-cell-mute">{j.postedBy || '—'}</td>
               <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
               <td className="ta-cell-mute">{formatDate(j.deadline)}</td>
               <td><Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants}</Tag></td>
@@ -291,7 +293,7 @@ export default function TAJobsPage() {
                 </div>
                 <div className="ta-jobcard__bottom">
                   <div className="ta-jobcard__foot">
-                    <span className="ta-jobcard__date"><Icon name="CalendarPlus" size={11} /> Posted {formatDate(j.createdAt)}</span>
+                    <span className="ta-jobcard__date"><Icon name="CalendarPlus" size={11} /> Posted {formatDate(j.createdAt)}{j.postedBy ? ` by ${j.postedBy}` : ''}</span>
                     <span className="ta-jobcard__date"><Icon name="CalendarDays" size={11} /> Apply by {formatDate(j.deadline)}</span>
                     <Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants} {j.applicants === 1 ? 'Applicant' : 'Applicants'}</Tag>
                   </div>

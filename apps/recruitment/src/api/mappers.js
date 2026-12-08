@@ -26,6 +26,9 @@ export function jobFromDb(row) {
     benefits: row.benefits || [],
     status: row.status,
     createdAt: row.created_at || null,
+    // Null for any job created before the created_by default existed —
+    // there's no way to retroactively know who posted those.
+    postedBy: row.creator?.full_name || null,
   };
 }
 

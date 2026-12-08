@@ -2086,6 +2086,12 @@
   border-radius: var(--ta-radius-sm); box-shadow: var(--ta-shadow-hover);
   padding: 6px; display: flex; flex-direction: column; gap: 2px;
 }
+/* RowMenu.jsx renders through a portal with inline position/top/left/bottom
+   (see that file for why — table-scroll clipping) and sets `right` via
+   neither; cancel the in-flow default above so it doesn't fight the inline
+   `left` to stretch the panel across the viewport. z-index raised above the
+   portal's own stacking context (e.g. open modals). */
+.ta-rowmenu__panel--portal { right: auto; z-index: 1000; }
 .ta-rowmenu__item {
   display: flex; align-items: center; gap: 9px; width: 100%;
   padding: 7px 8px; border-radius: 7px; background: transparent; border: 0;
@@ -3072,6 +3078,17 @@
 .ta-ievent--violet { background: var(--tag-violet-bg); color: var(--tag-violet-fg); }
 .ta-ievent--teal { background: var(--tag-teal-bg); color: var(--tag-teal-fg); }
 .ta-ievent--grey { background: var(--tag-grey-bg); color: var(--tag-grey-fg); }
+
+/* Candidate Detail page: tabbed card on the left, a persistent Personal
+   Information / Education Information / Notes sidebar on the right — same
+   collapsing-grid pattern as .ta-icalendar above. */
+.ta-candidateinfo { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+@media (max-width: 860px) {
+  .ta-candidateinfo { grid-template-columns: 1fr; }
+}
+.ta-candidateinfo__side { display: flex; flex-direction: column; gap: 14px; }
+
+.ta-resumeview__frame { width: 100%; height: 600px; border: 1px solid var(--ta-line); border-radius: var(--ta-radius-sm); margin-top: 10px; }
 
 /* The landing/front-door page now lives in styles/welcome.css (imported
    directly by WelcomePage.jsx) — this old two-card version is gone. */

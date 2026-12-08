@@ -237,7 +237,7 @@ export default function TAJobDetailPage() {
     <>
       <TAHeader
         title={job.title}
-        subtitle={`${job.code ? `${job.code} · ` : ''}${job.company ? `${job.company} · ` : ''}${job.department} · ${job.location} · ${job.employmentType} · ${job.workMode} · posted ${formatDate(job.createdAt)} · apply by ${formatDate(job.deadline)}`}
+        subtitle={`${job.code ? `${job.code} · ` : ''}${job.company ? `${job.company} · ` : ''}${job.department} · ${job.location} · ${job.employmentType} · ${job.workMode} · posted ${formatDate(job.createdAt)}${job.postedBy ? ` by ${job.postedBy}` : ''} · apply by ${formatDate(job.deadline)}`}
         backTo="/ta/jobs"
         backLabel="Jobs"
       />
