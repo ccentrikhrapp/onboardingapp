@@ -4,6 +4,7 @@ import Button from '../common/Button.jsx';
 import { Field, Input, Select, Textarea } from '../common/Field.jsx';
 import ChipsInput from '../common/ChipsInput.jsx';
 import { notPastDateError, numberError } from '../../utils/validation.js';
+import { listStaffForAttribution } from '../../api/staff.js';
 
 const DEPARTMENTS = ['Sales', 'Human Resource', 'Talent Acquisition', 'SAP ABAP', 'SAP Functional'];
 const WORK_MODES = ['Hybrid', 'Remote', 'On-site'];
@@ -32,6 +33,9 @@ function formFromJob(job) {
     // silently defaulted, when it's next opened for editing.
     title: job.title || '', company: job.company || '', department: job.department || DEPARTMENTS[0], location: job.location || '',
     workMode: job.workMode || 'Hybrid', employmentType: job.employmentType || 'Full-time',
+    // Same reasoning as company: a job from before created_by was recorded
+    // shows blank here rather than quietly staying "unknown" forever.
+    createdBy: job.createdBy || '',
     experience: job.experience || '', deadline: job.deadline || '',
     applicationLimit: job.applicationLimit != null ? String(job.applicationLimit) : '',
     interviewPlan: (job.interviewPlan || []).join(', '),
@@ -42,10 +46,12 @@ function formFromJob(job) {
   };
 }
 
-export default function CreateJobDrawer({ open, onClose, onCreate, job = null }) {
+export default function CreateJobDrawer({ open, onClose, onCreate, job = null, canSetPostedBy = false }) {
   const isEdit = !!job;
+  const showPostedBy = isEdit && canSetPostedBy;
   const [f, setF] = useState(() => formFromJob(job));
   const [errors, setErrors] = useState({});
+  const [staff, setStaff] = useState([]);
   const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
 
   // Re-seed the form whenever a different job is opened for editing (or the
@@ -58,10 +64,20 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, job?.id]);
 
+  // Only fetched for the one case it's needed: a manager correcting/
+  // assigning who posted a job (plain TAs never see this field at all).
+  useEffect(() => {
+    if (open && showPostedBy) {
+      listStaffForAttribution().then(setStaff).catch(() => setStaff([]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, showPostedBy]);
+
   const submit = () => {
     const e = {};
     if (!f.title.trim()) e.title = 'Job title is required.';
     if (!f.company.trim()) e.company = 'Company is required.';
+    if (showPostedBy && !f.createdBy) e.createdBy = 'Please select who posted this job.';
     if (!f.location.trim()) e.location = 'Location is required.';
     if (!f.experience.trim()) e.experience = 'Experience range is required.';
     if (f.requiredSkills.length === 0) e.requiredSkills = 'Add at least one required skill.';
@@ -83,6 +99,9 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
     onCreate({
       title: f.title.trim(),
       company: f.company,
+      // Omitted entirely (not even as null) when the field isn't shown, so
+      // a plain TA's edit never touches attribution — see api/jobs.js.
+      ...(showPostedBy ? { createdBy: f.createdBy } : {}),
       department: f.department,
       location: f.location.trim(),
       workMode: f.workMode,
@@ -122,6 +141,16 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null })
         <Field label="Company" required error={errors.company} state={isEdit && !f.company ? 'missing' : undefined}>
           <Select value={f.company} onChange={(e) => set({ company: e.target.value })} options={COMPANIES} placeholder="Select a company…" />
         </Field>
+        {showPostedBy && (
+          <Field label="Posted By" required error={errors.createdBy} state={!f.createdBy ? 'missing' : undefined}>
+            <Select
+              value={f.createdBy}
+              onChange={(e) => set({ createdBy: e.target.value })}
+              options={staff.map((s) => ({ value: s.id, label: s.full_name || s.email }))}
+              placeholder="Select who posted this…"
+            />
+          </Field>
+        )}
         <Field label="Department">
           <Select value={f.department} onChange={(e) => set({ department: e.target.value })} options={DEPARTMENTS} />
         </Field>

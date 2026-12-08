@@ -27,7 +27,9 @@ export function jobFromDb(row) {
     status: row.status,
     createdAt: row.created_at || null,
     // Null for any job created before the created_by default existed —
-    // there's no way to retroactively know who posted those.
+    // there's no way to retroactively know who posted those from the data
+    // alone, so an admin can assign one by hand (see CreateJobDrawer).
+    createdBy: row.created_by || null,
     postedBy: row.creator?.full_name || null,
   };
 }

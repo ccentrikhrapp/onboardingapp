@@ -71,6 +71,10 @@ export function updateJob(id, payload) {
     application_limit: payload.applicationLimit ? Number(payload.applicationLimit) : null,
     interview_plan: payload.interviewPlan?.length ? payload.interviewPlan : null,
   };
+  // Only sent when a manager is correcting/assigning who posted a job that
+  // predates created_by being recorded (see CreateJobDrawer) — omitted
+  // otherwise so a plain TA editing a job never touches attribution.
+  if (payload.createdBy !== undefined) row.created_by = payload.createdBy;
   return supabase.from('jobs').update(row).eq('id', id).select(COLUMNS).single().then(unwrap);
 }
 

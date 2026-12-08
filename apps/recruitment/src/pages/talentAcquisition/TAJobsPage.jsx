@@ -232,7 +232,7 @@ export default function TAJobsPage() {
                 <span className="ta-cell-sub">{j.workMode}{j.employmentType ? ` · ${j.employmentType}` : ''}</span>
               </td>
               <td className="ta-cell-mute">{j.experience || '—'}</td>
-              <td className="ta-cell-mute">{j.postedBy || '—'}</td>
+              <td>{j.postedBy ? <span className="ta-cell-mute">{j.postedBy}</span> : <Tag tone="amber">Unknown</Tag>}</td>
               <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
               <td className="ta-cell-mute">{formatDate(j.deadline)}</td>
               <td><Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants}</Tag></td>
@@ -336,6 +336,7 @@ export default function TAJobsPage() {
       <CreateJobDrawer
         open={!!editingJob}
         job={editingJob}
+        canSetPostedBy={canManageJobs}
         onClose={() => setEditingJob(null)}
         onCreate={async (payload) => {
           try {
