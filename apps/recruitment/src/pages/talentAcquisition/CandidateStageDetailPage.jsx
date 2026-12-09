@@ -13,6 +13,7 @@ import { Field, Input } from '../../components/ta/Field.jsx';
 import TADocumentReview from '../../components/ta/TADocumentReview.jsx';
 import { summarizeDocuments } from '../../utils/documentRules.js';
 import CandidateProfileLayout from '../../components/ta/CandidateProfileLayout.jsx';
+import { FullResumeCard } from '../../components/ta/candidateProfile/ProfileWidgets.jsx';
 import { useCandidateWorkflow, IN_REVIEW, OFFER_SENT_STAGE } from '../../hooks/useCandidateWorkflow.js';
 import { APP_STATUS, PIPELINE_STAGES, stageIndexForStatus } from '../../constants/statuses.js';
 import { formatDate } from '../../utils/format.js';
@@ -113,6 +114,13 @@ export default function CandidateStageDetailPage() {
                 <p className="ta-cell-sub">Approved — the candidate has moved forward to interviews.</p>
               )}
             </Card>
+          )}
+
+          {group === 'application' && (
+            <>
+              <div style={{ height: 14 }} />
+              <FullResumeCard app={app} />
+            </>
           )}
 
           {group === 'interview' && (
