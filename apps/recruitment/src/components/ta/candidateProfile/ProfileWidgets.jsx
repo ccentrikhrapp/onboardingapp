@@ -11,37 +11,10 @@ import { resumeUrl } from '../../../api/resumes.js';
 const ATS_RECOMMENDATION_TONE = { 'Strong Match': 'green', 'Good Match': 'blue', 'Partial Match': 'amber', 'Low Match': 'red' };
 const ATS_RECOMMENDATION_COLOR = { 'Strong Match': 'var(--ta-green, #159D75)', 'Good Match': 'var(--ta-blue)', 'Partial Match': '#E4A33B', 'Low Match': 'var(--tag-red-fg)' };
 
-/* A ring gauge drawn with two stacked SVG circles — shared by the compact
-   header widget and the full ATS Analysis page, so both read the exact same
-   stored applications.ats_score, never two different renderings of it. */
-export function ScoreRing({ value = 0, size = 128, stroke = 12, color = 'var(--ta-coral)' }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(100, value));
-  return (
-    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ta-line-soft)" strokeWidth={stroke} />
-        <circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke}
-          strokeDasharray={c} strokeDashoffset={c - (pct / 100) * c} strokeLinecap="round"
-        />
-      </svg>
-      <div style={{
-        position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: Math.round(size * 0.23), fontWeight: 800, color: 'var(--ta-ink)',
-      }}>
-        {Math.round(pct)}
-      </div>
-    </div>
-  );
-}
-
 /* Identity header: name, status, candidate/application codes, job title,
    contact line, plus a compact ATS widget (click -> the full ATS Analysis
    page) replacing the old full-width AtsCard that used to sit inline. */
-export function ProfileHeader({ candidateId, app, isAdminTier, tas, assignTo, setAssignTo, assigning, onAssign }) {
-  const navigate = useNavigate();
+export function ProfileHeader({ app, isAdminTier, tas, assignTo, setAssignTo, assigning, onAssign }) {
   const p = app.personal;
   const pr = app.professional;
   const badge = stageBadgeForStatus(app.status);
@@ -96,20 +69,15 @@ export function ProfileHeader({ candidateId, app, isAdminTier, tas, assignTo, se
           </div>
 
           {app.atsScore && (
-            <button
-              type="button"
-              className="ta-profile-ats"
-              style={{ borderColor: ATS_RECOMMENDATION_COLOR[app.atsScore.recommendation] || 'var(--ta-line)' }}
-              onClick={() => navigate(`/ta/candidates/${candidateId}/ats`)}
-              title="View full ATS analysis"
-            >
-              <ScoreRing value={app.atsScore.overall} size={92} stroke={9} color={ATS_RECOMMENDATION_COLOR[app.atsScore.recommendation] || 'var(--ta-coral)'} />
+            <div className="ta-profile-ats" style={{ borderColor: ATS_RECOMMENDATION_COLOR[app.atsScore.recommendation] || 'var(--ta-line)' }}>
+              <span className="ta-profile-ats__pct" style={{ color: ATS_RECOMMENDATION_COLOR[app.atsScore.recommendation] || 'var(--ta-ink)' }}>
+                {Math.round(app.atsScore.overall)}%
+              </span>
               <div className="ta-profile-ats__body">
                 <span className="ta-profile-ats__label">ATS Match Score</span>
                 <Tag tone={ATS_RECOMMENDATION_TONE[app.atsScore.recommendation] || 'grey'}>{app.atsScore.recommendation}</Tag>
-                <span className="ta-profile-ats__cta">View full analysis <Icon name="ChevronRight" size={13} /></span>
               </div>
-            </button>
+            </div>
           )}
         </div>
       </div>
@@ -335,67 +303,6 @@ export function ActivityPreview({ candidateId, app }) {
   );
 }
 
-// advance/further_review/not_progressing -> 100/50/0, averaged across every
-// round that actually has feedback yet. null (never 0) when no round has
-// been scored, so the tile can hide instead of showing a misleading 0%.
-function avgInterviewScore(rounds) {
-  const scores = (rounds || [])
-    .map((r) => r.interview_feedback?.[0]?.decision)
-    .filter(Boolean)
-    .map((d) => ({ advance: 100, further_review: 50, not_progressing: 0 }[d]));
-  if (!scores.length) return null;
-  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-}
-
-/* The full ATS breakdown — same computed fields the compact header widget
-   summarizes, here in full (every ring + the matched/missing skill
-   checklist). Reads applications.ats_score as stored; never recomputed
-   client-side. */
-export function AtsAnalysisCard({ ats, rounds }) {
-  if (!ats) return <p className="ta-cell-mute">No ATS score available for this application.</p>;
-  const metrics = [
-    ['Skills match', ats.skillsMatch],
-    ['Experience match', ats.experienceMatch],
-    ['JD Keywords match', ats.jdKeywordMatch],
-    ['Education match', ats.educationMatch],
-  ];
-  const interviewScore = avgInterviewScore(rounds);
-  if (interviewScore != null) metrics.push(['Avg Interview Score', interviewScore]);
-  const totalReq = (ats.matchedSkills?.length || 0) + (ats.missingSkills?.length || 0);
-  return (
-    <div className="ta-ats">
-      <div className="ta-ats__row">
-        {metrics.map(([label, value]) => (
-          <div key={label} className="ta-ats__tile">
-            <ScoreRing value={value} size={56} stroke={6} color="var(--ta-blue)" />
-            <div className="ta-ats__label">{label}</div>
-          </div>
-        ))}
-        <div className="ta-ats__score">
-          <div className="ta-ats__score-head">
-            <span>ATS Match Score</span>
-            <Tag tone={ATS_RECOMMENDATION_TONE[ats.recommendation] || 'grey'}>{ats.recommendation}</Tag>
-          </div>
-          <ScoreRing value={ats.overall} size={86} stroke={9} />
-          {totalReq > 0 && <span className="ta-cell-sub">{ats.matchedSkills.length} of {totalReq} requirements matched</span>}
-        </div>
-      </div>
-      {totalReq > 0 && (
-        <div className="ta-ats__skills">
-          <span className="ta-info__label">Skill & experience requirements</span>
-          <div className="ta-ats__checklist">
-            {ats.matchedSkills.map((s) => (
-              <span key={s} className="ta-ats__check is-met"><Icon name="Check" size={13} /> {s}</span>
-            ))}
-            {ats.missingSkills.map((s) => (
-              <span key={s} className="ta-ats__check"><Icon name="X" size={13} /> {s}</span>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* Links to the sub-pages that used to be in-place tabs. */
 export function QuickLinks({ candidateId }) {
@@ -405,7 +312,6 @@ export function QuickLinks({ candidateId }) {
     ['GraduationCap', 'Experience & Education', 'experience'],
     ['FileText', 'Resume & Documents', 'resume'],
     ['MessageSquare', 'Remarks & Notes', 'notes'],
-    ['Sparkles', 'ATS Analysis', 'ats'],
   ];
   return (
     <div className="ta-quicklinks">

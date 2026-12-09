@@ -43,7 +43,6 @@ const CandidateContactPage = lazy(() => import('../pages/talentAcquisition/Candi
 const CandidateExperiencePage = lazy(() => import('../pages/talentAcquisition/CandidateExperiencePage.jsx'));
 const CandidateResumePage = lazy(() => import('../pages/talentAcquisition/CandidateResumePage.jsx'));
 const CandidateNotesPage = lazy(() => import('../pages/talentAcquisition/CandidateNotesPage.jsx'));
-const CandidateAtsPage = lazy(() => import('../pages/talentAcquisition/CandidateAtsPage.jsx'));
 const TAJobsPage = lazy(() => import('../pages/talentAcquisition/TAJobsPage.jsx'));
 const TAJobDetailPage = lazy(() => import('../pages/talentAcquisition/TAJobDetailPage.jsx'));
 const TAManagementPage = lazy(() => import('../pages/talentAcquisition/TAManagementPage.jsx'));
@@ -127,7 +126,6 @@ export default function AppRoutes() {
         <Route path="/ta/candidates/:candidateId/experience" element={<CandidateExperiencePage />} />
         <Route path="/ta/candidates/:candidateId/resume" element={<CandidateResumePage />} />
         <Route path="/ta/candidates/:candidateId/notes" element={<CandidateNotesPage />} />
-        <Route path="/ta/candidates/:candidateId/ats" element={<CandidateAtsPage />} />
         <Route path="/ta/candidates/:candidateId" element={<TACandidateDetailPage />} />
         <Route path="/ta/interviews" element={<TAInterviewsPage />} />
         <Route path="/ta/jobs" element={<TAJobsPage />} />

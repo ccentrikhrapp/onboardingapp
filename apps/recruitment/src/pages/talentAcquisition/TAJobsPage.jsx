@@ -53,7 +53,6 @@ export default function TAJobsPage() {
   const canManageJobs = role === 'admin' || role === 'admin_ta';
   const [open, setOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
   const [appsByJob, setAppsByJob] = useState({});
 
   useEffect(() => {
@@ -205,14 +204,6 @@ export default function TAJobsPage() {
         onClearAll={chips.length > 1 ? clearAll : undefined}
         action={(
           <span style={{ display: 'flex', gap: 8 }}>
-            <span className="ta-viewtoggle">
-              <button type="button" className={`ta-viewtoggle__btn${viewMode === 'grid' ? ' active' : ''}`} onClick={() => setViewMode('grid')} aria-label="Grid view" title="Grid view">
-                <Icon name="LayoutGrid" size={15} />
-              </button>
-              <button type="button" className={`ta-viewtoggle__btn${viewMode === 'table' ? ' active' : ''}`} onClick={() => setViewMode('table')} aria-label="Table view" title="Table view">
-                <Icon name="List" size={15} />
-              </button>
-            </span>
             {canCreateJobs && <Button icon="Plus" onClick={() => setOpen(true)}>Create Job</Button>}
           </span>
         )}
@@ -229,9 +220,10 @@ export default function TAJobsPage() {
 
       {view.rows.length === 0 ? (
         <EmptyState icon="Briefcase" title="No jobs found" message="Try a different search, or create a new job." />
-      ) : viewMode === 'table' ? (
+      ) : (
         <DataGrid
           columns={[
+            ...(isSuperAdmin ? [{ key: 'select', label: '' }] : []),
             { key: 'code', label: 'Job ID', sortable: true },
             { key: 'job', label: 'Job' },
             { key: 'company', label: 'Company', sortable: true },
@@ -251,6 +243,15 @@ export default function TAJobsPage() {
           empty={{ icon: 'Briefcase', title: 'No jobs found', message: 'Try a different search, or create a new job.' }}
           renderRow={(j) => (
             <tr key={j.id} onClick={() => navigate(`/ta/jobs/${j.id}`)} style={{ cursor: 'pointer' }}>
+              {isSuperAdmin && (
+                <td onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox" aria-label={`Select ${j.title}`}
+                    checked={pickedJobs.includes(j.id)}
+                    onChange={() => setPickedJobs((p) => (p.includes(j.id) ? p.filter((x) => x !== j.id) : [...p, j.id]))}
+                  />
+                </td>
+              )}
               <td className="ta-cell-strong">{j.code || '—'}</td>
               <td>
                 <span className="ta-cell-cand__name">{j.title}{j.custom ? ' ' : ''}{j.custom && <Tag tone="blue">New</Tag>}</span><br />
@@ -282,76 +283,6 @@ export default function TAJobsPage() {
             </tr>
           )}
         />
-      ) : (
-        <>
-          <div className="ta-jobgrid">
-            {view.rows.map((j) => (
-              <div key={j.id} className="ta-jobcard" onClick={() => navigate(`/ta/jobs/${j.id}`)} role="button" tabIndex={0}>
-                <div className="ta-jobcard__head">
-                  <span className="ta-jobcard__headleft">
-                    {isSuperAdmin && (
-                      <input
-                        type="checkbox" className="ta-jobcard__pick" aria-label={`Select ${j.title}`}
-                        checked={pickedJobs.includes(j.id)} onClick={(e) => e.stopPropagation()}
-                        onChange={() => setPickedJobs((p) => (p.includes(j.id) ? p.filter((x) => x !== j.id) : [...p, j.id]))}
-                      />
-                    )}
-                    <span className="ta-jobcard__icon"><Icon name="Briefcase" size={16} /></span>
-                    {j.code && <Tag tone="grey">{j.code}</Tag>}
-                    <Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag>
-                  </span>
-                  {(canEditJobs || canManageJobs) && (
-                    <span className="ta-jobcard__headactions">
-                      {canEditJobs && (
-                        <button
-                          className="ta-iconbtn" aria-label="Edit job"
-                          onClick={(e) => { e.stopPropagation(); setEditingJob(j); }}
-                        ><Icon name="Pencil" size={14} /></button>
-                      )}
-                      {canManageJobs && (
-                        <button
-                          className="ta-iconbtn" aria-label="Delete job"
-                          onClick={(e) => { e.stopPropagation(); removeJob(j); }}
-                        ><Icon name="Trash2" size={14} /></button>
-                      )}
-                    </span>
-                  )}
-                </div>
-                <div className="ta-jobcard__title">{j.title} {j.custom && <Tag tone="blue">New</Tag>}</div>
-                <div className="ta-jobcard__sub">
-                  {j.department}{j.requiredSkills?.length ? ` · ${j.requiredSkills.slice(0, 3).join(', ')}` : ''}
-                </div>
-                <div className="ta-jobcard__tags">
-                  {j.company ? <span className="ta-jobcard__tag"><Icon name="Building2" size={11} /> {j.company}</span> : <Tag tone="amber">Needs company</Tag>}
-                  {j.employmentType && <span className="ta-jobcard__tag"><Icon name="Clock3" size={11} /> {j.employmentType}</span>}
-                  {j.location && <span className="ta-jobcard__tag"><Icon name="MapPin" size={11} /> {j.location}</span>}
-                </div>
-                <div className="ta-jobcard__bottom">
-                  <div className="ta-jobcard__foot">
-                    <span className="ta-jobcard__date"><Icon name="CalendarPlus" size={11} /> Posted {formatDate(j.createdAt)}{j.postedBy ? ` by ${j.postedBy}` : ''}</span>
-                    <span className="ta-jobcard__date"><Icon name="CalendarDays" size={11} /> Apply by {formatDate(j.deadline)}</span>
-                    <Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants} {j.applicants === 1 ? 'Applicant' : 'Applicants'}</Tag>
-                  </div>
-                  <div className="ta-jobcard__actions">
-                    <span className="ta-jobcard__see">See Details <Icon name="ChevronRight" size={12} /></span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {view.total > view.pageSize && (
-            <div className="ta-gridnav">
-              <button type="button" className="ta-btn ta-btn--ghost" disabled={view.page <= 1} onClick={() => view.setPage(view.page - 1)}>
-                <Icon name="ChevronLeft" size={15} /> Previous
-              </button>
-              <span className="ta-gridnav__pos">Page {view.page} of {Math.max(1, Math.ceil(view.total / view.pageSize))}</span>
-              <button type="button" className="ta-btn ta-btn--ghost" disabled={view.page >= Math.ceil(view.total / view.pageSize)} onClick={() => view.setPage(view.page + 1)}>
-                Next <Icon name="ChevronRight" size={15} />
-              </button>
-            </div>
-          )}
-        </>
       )}
 
       <CreateJobDrawer

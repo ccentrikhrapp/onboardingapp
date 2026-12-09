@@ -30,6 +30,40 @@ export function pipelineStepForStatus(status) {
   return 'application';
 }
 
+// Every document on an application fires its own event (one per upload, one
+// per TA/HR decision) — with a 16-document pre-offer checklist that's up to
+// 32 routine entries burying the handful that actually matter. These titles
+// are the "nothing to see here" outcomes (uploaded, approved/verified, N/A)
+// — collapsed into one summary line. A correction request, rejection, or a
+// document never provided is exactly what a TA should notice, so those keep
+// their own entry untouched.
+const ROUTINE_DOC_TITLES = new Set([
+  'Document Uploaded',
+  'Document Approved by TA',
+  'Onboarding Document Uploaded',
+  'Onboarding Document Verified',
+  'Marked Not Applicable',
+]);
+
+function collapseRoutineDocumentEvents(events) {
+  const routine = events.filter((e) => ROUTINE_DOC_TITLES.has(e.title));
+  if (routine.length <= 1) return events; // one or none — nothing to collapse
+  const kept = events.filter((e) => !ROUTINE_DOC_TITLES.has(e.title));
+  const uploaded = routine.filter((e) => /uploaded/i.test(e.title)).length;
+  const verified = routine.filter((e) => /approved|verified/i.test(e.title)).length;
+  const na = routine.filter((e) => /not applicable/i.test(e.title)).length;
+  const parts = [
+    uploaded && `${uploaded} uploaded`,
+    verified && `${verified} verified`,
+    na && `${na} marked not applicable`,
+  ].filter(Boolean);
+  const latest = routine[routine.length - 1]; // events arrive oldest-first
+  const summary = {
+    id: 'doc-summary', title: 'Documents reviewed', description: parts.join(', '), at: latest.at, actor: 'Multiple',
+  };
+  return [...kept, summary].sort((x, y) => new Date(x.at) - new Date(y.at));
+}
+
 /* Database application + timeline -> the shape every candidate-profile page
    renders. */
 function adaptRemote(a, events) {
@@ -60,9 +94,9 @@ function adaptRemote(a, events) {
     atsScore: a.atsScore || null,
     resumePath: a.resumePath || null,
     resumeMeta: a.resumeMeta || null,
-    events: (events || []).map((e) => ({
+    events: collapseRoutineDocumentEvents((events || []).map((e) => ({
       id: e.id, title: e.title, description: e.description, at: e.created_at, actor: e.actor_label || 'System',
-    })),
+    }))),
   };
 }
 

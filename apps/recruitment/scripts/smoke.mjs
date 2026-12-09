@@ -66,7 +66,6 @@ const routes = [
   '/ta/candidates/CAN-2026-000120/experience',
   '/ta/candidates/CAN-2026-000120/resume',
   '/ta/candidates/CAN-2026-000120/notes',
-  '/ta/candidates/CAN-2026-000120/ats',
   '/ta/jobs', '/ta/jobs/JOB-1024', '/ta/interviews', '/ta/settings', '/ta/profile', '/ta/team',
 ];
 
