@@ -2204,7 +2204,22 @@
 
 /* ---------- Candidate profile header + stage stepper ---------- */
 .ta-profile-name { font-family: 'Sora', 'Inter', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.4px; color: var(--ta-ink); }
-.ta-profile-meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; font-size: 12.5px; color: var(--ta-text-soft); }
+.ta-profile-meta { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 4px; font-size: 12px; color: var(--ta-text-soft); }
+
+/* Vivid solid pill for the candidate's current stage badge — more colorful
+   on purpose than the standard pale Tag used elsewhere, since this is the
+   one status that should pop in an otherwise compact header. */
+.ta-statuspill {
+  display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #fff; letter-spacing: 0.2px;
+}
+.ta-statuspill--blue { background: var(--tag-blue-fg); }
+.ta-statuspill--violet { background: var(--tag-violet-fg); }
+.ta-statuspill--amber { background: var(--tag-amber-fg); }
+.ta-statuspill--teal { background: var(--tag-teal-fg); }
+.ta-statuspill--green { background: var(--tag-green-fg); }
+.ta-statuspill--red { background: var(--tag-red-fg); }
+.ta-statuspill--grey { background: var(--tag-grey-fg); }
 .ta-profile-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .ta-profile-stats {
   display: flex; flex-wrap: wrap; gap: 24px;
@@ -3089,6 +3104,70 @@
 .ta-candidateinfo__side { display: flex; flex-direction: column; gap: 14px; }
 
 .ta-resumeview__frame { width: 100%; height: 600px; border: 1px solid var(--ta-line); border-radius: var(--ta-radius-sm); margin-top: 10px; }
+
+/* ---------- Candidate profile redesign: summary cards, current-stage dot,
+   stage list, activity preview reuses .ta-timeline, quick links grid. ---------- */
+.ta-profile-ats {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--ta-bg); border: 2px solid var(--ta-line); border-radius: 14px;
+  padding: 14px 20px; cursor: pointer; text-align: left; min-width: 240px;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.ta-profile-ats:hover { box-shadow: 0 6px 16px rgba(16, 24, 40, 0.1); transform: translateY(-1px); }
+.ta-profile-ats__body { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ta-profile-ats__label { font-size: 13px; font-weight: 700; color: var(--ta-ink); text-transform: uppercase; letter-spacing: 0.3px; }
+.ta-profile-ats__cta { font-size: 11.5px; color: var(--ta-blue-ink); display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
+
+/* Plain inline facts, same layout family as .ta-profile-meta right above it
+   in the header (not boxed tiles) — but each icon carries its own color
+   (the same pastel ink tones the avatars use) so the line doesn't read as
+   one flat grey strip. */
+.ta-summaryline { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ta-summaryline__item { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ta-text-soft); }
+.ta-summaryline__icon { display: inline-flex; }
+.ta-summaryline__label { color: var(--ta-text-mute); }
+.ta-summaryline__value { font-weight: 700; color: var(--ta-ink); }
+
+.ta-summaryline__icon--blue { color: var(--ta-pastel-blue-ink); }
+.ta-summaryline__icon--amber { color: var(--ta-pastel-amber-ink); }
+.ta-summaryline__icon--lavender { color: var(--ta-pastel-lavender-ink); }
+.ta-summaryline__icon--green { color: var(--ta-pastel-green-ink); }
+.ta-summaryline__icon--pink { color: var(--ta-pastel-pink-ink); }
+.ta-summaryline__item:nth-child(1) .ta-summaryline__value { color: var(--ta-pastel-blue-ink); }
+.ta-summaryline__item:nth-child(2) .ta-summaryline__value { color: var(--ta-pastel-amber-ink); }
+.ta-summaryline__item:nth-child(3) .ta-summaryline__value { color: var(--ta-pastel-lavender-ink); }
+.ta-summaryline__item:nth-child(4) .ta-summaryline__value { color: var(--ta-pastel-green-ink); }
+.ta-summaryline__item:nth-child(5) .ta-summaryline__value { color: var(--ta-pastel-pink-ink); }
+
+.ta-stage-dot {
+  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+  background: var(--ta-surface); border: 2px solid var(--ta-line); color: var(--ta-text-mute);
+}
+.ta-stage-dot.is-current { border-color: var(--ta-blue); color: #fff; background: var(--ta-blue); box-shadow: 0 0 0 4px var(--ta-blue-wash); }
+.ta-stage-dot.is-rejected { border-color: var(--tag-red-fg); color: #fff; background: var(--tag-red-fg); }
+
+.ta-stagelist { display: flex; flex-direction: column; gap: 6px; }
+.ta-stagelist__row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  background: none; border: 1px solid var(--ta-line-soft); border-radius: var(--ta-radius-sm);
+  padding: 10px 12px; cursor: pointer; font: inherit;
+}
+.ta-stagelist__row:hover { border-color: var(--ta-blue); background: var(--ta-blue-wash); }
+.ta-stagelist__num {
+  width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 12px; font-weight: 700; background: var(--ta-bg); color: var(--ta-text-mute);
+}
+.ta-stagelist__label { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--ta-ink); }
+
+.ta-quicklinks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.ta-quicklink {
+  display: flex; align-items: center; gap: 10px; background: var(--ta-surface); border: 1px solid var(--ta-line);
+  border-radius: var(--ta-radius-sm); padding: 12px 14px; cursor: pointer; font: inherit; text-align: left;
+  color: var(--ta-ink); font-weight: 600; font-size: 13.5px;
+}
+.ta-quicklink:hover { border-color: var(--ta-blue); background: var(--ta-blue-wash); }
+.ta-quicklink span { flex: 1; }
 
 /* The landing/front-door page now lives in styles/welcome.css (imported
    directly by WelcomePage.jsx) — this old two-card version is gone. */

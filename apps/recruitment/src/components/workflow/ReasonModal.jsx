@@ -3,6 +3,8 @@ import { Modal } from '../common/Modal.jsx';
 import Button from '../common/Button.jsx';
 import { Field, Textarea } from '../common/Field.jsx';
 
+const MODAL_TONE = { danger: 'danger', secondary: 'warning', primary: 'info' };
+
 export default function ReasonModal({ open, onClose, title, label = 'Reason', confirmLabel = 'Submit', tone = 'primary', onSubmit }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -28,6 +30,7 @@ export default function ReasonModal({ open, onClose, title, label = 'Reason', co
       open={open}
       onClose={close}
       title={title}
+      tone={MODAL_TONE[tone]}
       footer={
         <>
           <Button variant="secondary" onClick={close}>

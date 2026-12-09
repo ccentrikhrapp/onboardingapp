@@ -509,11 +509,24 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-s
 .modal--lg { max-width: 720px; }
 .modal--xl { max-width: 960px; }
 .modal__header, .drawer__header { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border-light); display: flex; align-items: center; justify-content: space-between; }
-.modal__title, .drawer__title { font-size: var(--fs-section); font-weight: 600; }
+.modal__title, .drawer__title { font-size: var(--fs-section); font-weight: 600; display: flex; align-items: center; gap: 10px; }
 .modal__body, .drawer__body { padding: var(--space-5); overflow-y: auto; }
 .modal__footer, .drawer__footer { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border-light); display: flex; justify-content: flex-end; gap: var(--space-2); }
 .drawer { background: #fff; width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: slideLeft .18s ease; }
 .drawer--wide { max-width: min(760px, 94vw); }
+
+/* Optional colored accent for a modal asking for a reason behind a
+   consequential action (ReasonModal's tone) — a top border + a tinted icon
+   badge next to the title, everything else about the modal unchanged. */
+.modal--tone-danger { border-top: 4px solid #C84F2F; }
+.modal--tone-warning { border-top: 4px solid #8C690F; }
+.modal--tone-info { border-top: 4px solid #33509C; }
+.modal__icon {
+  width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.modal__icon--danger { background: #FBE1D7; color: #C84F2F; }
+.modal__icon--warning { background: #FCEDC9; color: #8C690F; }
+.modal__icon--info { background: #E7EEF9; color: #33509C; }
 
 /* ---------- Toast ---------- */
 .toast-container { position: fixed; top: var(--space-4); right: var(--space-4); z-index: 200; display: flex; flex-direction: column; gap: var(--space-2); max-width: 360px; }

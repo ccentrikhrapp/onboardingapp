@@ -37,6 +37,13 @@ const TADashboard = lazy(() => import('../pages/talentAcquisition/TADashboard.js
 const TACandidatesPage = lazy(() => import('../pages/talentAcquisition/TACandidatesPage.jsx'));
 const TADocumentVerifyPage = lazy(() => import('../pages/talentAcquisition/TADocumentVerifyPage.jsx'));
 const TACandidateDetailPage = lazy(() => import('../pages/talentAcquisition/TACandidateDetailPage.jsx'));
+const CandidateStageDetailPage = lazy(() => import('../pages/talentAcquisition/CandidateStageDetailPage.jsx'));
+const CandidateActivityPage = lazy(() => import('../pages/talentAcquisition/CandidateActivityPage.jsx'));
+const CandidateContactPage = lazy(() => import('../pages/talentAcquisition/CandidateContactPage.jsx'));
+const CandidateExperiencePage = lazy(() => import('../pages/talentAcquisition/CandidateExperiencePage.jsx'));
+const CandidateResumePage = lazy(() => import('../pages/talentAcquisition/CandidateResumePage.jsx'));
+const CandidateNotesPage = lazy(() => import('../pages/talentAcquisition/CandidateNotesPage.jsx'));
+const CandidateAtsPage = lazy(() => import('../pages/talentAcquisition/CandidateAtsPage.jsx'));
 const TAJobsPage = lazy(() => import('../pages/talentAcquisition/TAJobsPage.jsx'));
 const TAJobDetailPage = lazy(() => import('../pages/talentAcquisition/TAJobDetailPage.jsx'));
 const TAManagementPage = lazy(() => import('../pages/talentAcquisition/TAManagementPage.jsx'));
@@ -114,6 +121,13 @@ export default function AppRoutes() {
         <Route path="/ta/candidates/new" element={<CreateCandidatePage />} />
         <Route path="/ta/candidates/bulk-upload" element={<BulkUploadCandidatesPage />} />
         <Route path="/ta/candidates/:candidateId/documents/:documentId/verify" element={<TADocumentVerifyPage />} />
+        <Route path="/ta/candidates/:candidateId/stage/:stageKey" element={<CandidateStageDetailPage />} />
+        <Route path="/ta/candidates/:candidateId/activity" element={<CandidateActivityPage />} />
+        <Route path="/ta/candidates/:candidateId/contact" element={<CandidateContactPage />} />
+        <Route path="/ta/candidates/:candidateId/experience" element={<CandidateExperiencePage />} />
+        <Route path="/ta/candidates/:candidateId/resume" element={<CandidateResumePage />} />
+        <Route path="/ta/candidates/:candidateId/notes" element={<CandidateNotesPage />} />
+        <Route path="/ta/candidates/:candidateId/ats" element={<CandidateAtsPage />} />
         <Route path="/ta/candidates/:candidateId" element={<TACandidateDetailPage />} />
         <Route path="/ta/interviews" element={<TAInterviewsPage />} />
         <Route path="/ta/jobs" element={<TAJobsPage />} />

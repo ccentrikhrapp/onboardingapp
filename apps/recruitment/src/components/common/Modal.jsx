@@ -2,7 +2,13 @@ import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 import Button from './Button.jsx';
 
-export function Modal({ open, onClose, title, children, footer, size }) {
+const TONE_ICON = { danger: 'AlertTriangle', warning: 'RotateCcw', info: 'Info' };
+
+/* `tone` is optional and purely decorative (danger/warning/info) — a colored
+   accent bar + icon in the header for modals that are asking for a reason
+   behind a consequential action (see ReasonModal). Omit it and a modal looks
+   exactly as it always has. */
+export function Modal({ open, onClose, title, children, footer, size, tone }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
@@ -17,9 +23,19 @@ export function Modal({ open, onClose, title, children, footer, size }) {
   if (!open) return null;
   return (
     <div className="overlay overlay--center" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={`modal${size === 'lg' ? ' modal--lg' : ''}${size === 'xl' ? ' modal--xl' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        className={`modal${size === 'lg' ? ' modal--lg' : ''}${size === 'xl' ? ' modal--xl' : ''}${tone ? ` modal--tone-${tone}` : ''}`}
+        role="dialog" aria-modal="true" aria-label={title}
+      >
         <div className="modal__header">
-          <h3 className="modal__title">{title}</h3>
+          <h3 className="modal__title">
+            {tone && (
+              <span className={`modal__icon modal__icon--${tone}`}>
+                <Icon name={TONE_ICON[tone] || 'Info'} size={16} />
+              </span>
+            )}
+            {title}
+          </h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             <Icon name="X" size={18} />
           </button>

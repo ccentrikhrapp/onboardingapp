@@ -60,6 +60,13 @@ const routes = [
   '/', '/login', '/candidate/login', '/ta/login', '/candidate', '/candidate/jobs', '/candidate/jobs/JOB-1024',
   '/candidate/apply', '/candidate/apply/JOB-1024', '/candidate/application', '/candidate/profile',
   '/ta', '/ta/candidates', '/ta/candidates/CAN-2026-000120',
+  '/ta/candidates/CAN-2026-000120/stage/application',
+  '/ta/candidates/CAN-2026-000120/activity',
+  '/ta/candidates/CAN-2026-000120/contact',
+  '/ta/candidates/CAN-2026-000120/experience',
+  '/ta/candidates/CAN-2026-000120/resume',
+  '/ta/candidates/CAN-2026-000120/notes',
+  '/ta/candidates/CAN-2026-000120/ats',
   '/ta/jobs', '/ta/jobs/JOB-1024', '/ta/interviews', '/ta/settings', '/ta/profile', '/ta/team',
 ];
 
