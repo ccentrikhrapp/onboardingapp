@@ -885,7 +885,6 @@
 .ta-attention-item__count--red { background: #FDEEEE; color: #DC4C4C; }
 .ta-attention-item__count--amber { background: #FFF5DF; color: #D99A20; }
 .ta-attention-item__count--blue { background: #EAF1FF; color: #3267D6; }
-.ta-attention-item__arrow { flex-shrink: 0; color: #9299A4; }
 @media (max-width: 520px) { .ta-attention-item__detail { display: none; } }
 
 /* ---------- Three-column dashboard row (Open Positions / Sources / Interviews) ---------- */

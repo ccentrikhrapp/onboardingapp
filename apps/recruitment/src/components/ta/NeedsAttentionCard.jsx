@@ -26,7 +26,6 @@ export default function NeedsAttentionCard({ rows }) {
                 <span className="ta-attention-item__detail">{r.label}</span>
               </span>
               <span className={`ta-attention-item__count ta-attention-item__count--${r.tone}`}>{r.count}</span>
-              <Icon className="ta-attention-item__arrow" name="ChevronRight" size={14} />
             </button>
           ))
         )}
