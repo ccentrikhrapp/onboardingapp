@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import HRSidebar from '../components/navigation/HRSidebar.jsx';
 import HRTopbar from '../components/navigation/HRTopbar.jsx';
 import ConnectGoogleBanner from '../components/auth/ConnectGoogleBanner.jsx';
+import VeloStrip from '../components/common/VeloStrip.jsx';
 
 const COLLAPSE_KEY = 'ccentrik.hr.sidebar.collapsed';
 
@@ -38,6 +39,7 @@ export default function HRLayout() {
         <div className="hr-page" key={pathname}>
           <Suspense fallback={<SkeletonPage />}><Outlet context={ctx} /></Suspense>
         </div>
+        <VeloStrip />
       </div>
     </div>
   );
