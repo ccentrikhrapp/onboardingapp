@@ -2648,8 +2648,11 @@
 }
 .cx-jobhead__facts dd { margin: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
 
-.cx-footer { border-top: 1px solid var(--ta-line); background: var(--ta-surface); }
-.cx-footer__inner { max-width: var(--cx-max); margin: 0 auto; padding: 16px var(--cx-pad); font-size: 11.5px; color: var(--ta-text-mute); }
+.velo-strip { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--ta-line); background: var(--ta-surface); font-size: 18px; font-weight: 600; color: var(--ta-text); letter-spacing: -.01em; }
+.velo-strip__brandmark { display: flex; align-items: center; gap: 10px; }
+.velo-strip__mark { width: 30px; height: auto; display: block; }
+.velo-strip__note { position: absolute; left: 16px; font-size: 11.5px; font-weight: 400; color: var(--ta-text-mute); }
+.velo-strip__brand { font-size: 14px; font-weight: 400; }
 
 /* hero — compact, no banner */
 .cx-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
