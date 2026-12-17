@@ -68,7 +68,7 @@ const routes = [
   '/ta/candidates/CAN-2026-000120/experience',
   '/ta/candidates/CAN-2026-000120/resume',
   '/ta/candidates/CAN-2026-000120/notes',
-  '/ta/jobs', '/ta/jobs/JOB-1024', '/ta/jobs/JOB-1024/edit', '/ta/pipeline', '/ta/pipeline/PIPE-1', '/ta/interviews', '/ta/settings', '/ta/profile', '/ta/team',
+  '/ta/jobs', '/ta/jobs/JOB-1024', '/ta/jobs/JOB-1024/edit', '/ta/jobs/archived', '/ta/pipeline', '/ta/pipeline/PIPE-1', '/ta/interviews', '/ta/settings', '/ta/profile', '/ta/team',
 ];
 
 // No backend is configured in this harness, so /ta/* just redirects to

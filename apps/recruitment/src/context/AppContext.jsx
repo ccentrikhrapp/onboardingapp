@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, logJobAssignment, logJobCreated, logJobStatusChanged } from '../api/jobs.js';
+import { listAllJobs, getJob as getJobApi, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, reopenJob as reopenJobApi, logJobAssignment, logJobCreated, logJobStatusChanged, logJobDeadlineUpdated } from '../api/jobs.js';
 import { jobFromDb } from '../api/mappers.js';
 
 /**
@@ -80,19 +80,51 @@ export function AppProvider({ children }) {
     setLiveJobs((prev) => (prev || []).filter((j) => j.id !== id));
   }, []);
 
-  const setJobStatus = useCallback(async (id, status, remarks) => {
+  const setJobStatus = useCallback(async (id, status, { remarks, archiveReason } = {}) => {
     const previous = (liveJobs || []).find((j) => j.id === id);
-    const row = await setJobStatusApi(id, status, { archivedBy: status === 'archived' ? auth.profile?.id : undefined });
-    const job = jobFromDb(row);
+    await setJobStatusApi(id, status, { archivedBy: status === 'archived' ? auth.profile?.id : undefined, archiveReason });
+    // Setting 'closed' cascades straight to 'archived' via a DB trigger
+    // (auto_archive_closed_job) in the same transaction — re-read the row so
+    // the UI reflects that true final state instead of the pre-cascade one
+    // the UPDATE's own RETURNING would otherwise hand back.
+    const job = jobFromDb(await getJobApi(id));
     setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
-    if (previous && previous.status !== job.status) {
+    if (previous && previous.status !== status) {
+      // Logged with the status actually requested (not the possibly-cascaded
+      // final one) — the cascade logs its own "Job Archived" activity itself
+      // (see the DB trigger), so this only ever records what the user did.
       logJobStatusChanged(id, {
         actorProfileId: auth.profile?.id,
         actorLabel: auth.profile?.full_name || null,
         previousStatus: previous.status,
-        newStatus: job.status,
+        newStatus: status,
         remarks,
       }).catch(() => { /* activity logging is best-effort, never blocks the save */ });
+    }
+    return job;
+  }, [liveJobs, auth.profile]);
+
+  /** Reopens an archived job: the ORIGINAL row, restored to 'published' —
+      optionally with an updated application deadline (required by the
+      ReopenJobModal when the existing one has already passed). */
+  const reopenJob = useCallback(async (id, { deadline } = {}) => {
+    const previous = (liveJobs || []).find((j) => j.id === id);
+    const row = await reopenJobApi(id, { deadline });
+    const job = jobFromDb(row);
+    setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
+    logJobStatusChanged(id, {
+      actorProfileId: auth.profile?.id,
+      actorLabel: auth.profile?.full_name || null,
+      previousStatus: previous?.status || 'archived',
+      newStatus: 'published',
+    }).catch(() => {});
+    if (deadline !== undefined && previous && previous.deadline !== (deadline || null)) {
+      logJobDeadlineUpdated(id, {
+        actorProfileId: auth.profile?.id,
+        actorLabel: auth.profile?.full_name || null,
+        previousDeadline: previous.deadline,
+        newDeadline: deadline || null,
+      }).catch(() => {});
     }
     return job;
   }, [liveJobs, auth.profile]);
@@ -120,9 +152,10 @@ export function AppProvider({ children }) {
       updateJob,
       deleteJob,
       setJobStatus,
+      reopenJob,
       ...selectors,
     }),
-    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, setJobStatus, selectors]
+    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, setJobStatus, reopenJob, selectors]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -251,8 +251,7 @@ export default function CandidateStageDetailPage() {
                 <p className="ta-cell-sub">No documents requested yet.</p>
               ) : (
                 <TADocumentReview
-                  docs={w.docs} onReload={w.reloadDocs}
-                  onView={(d, file) => navigate(`/ta/candidates/${candidateId}/documents/${d.id}/verify${file?.slot ? `?slot=${encodeURIComponent(file.slot)}` : ''}`)}
+                  docs={w.docs} onReload={w.reloadDocs} storageKey={`docfilter:${candidateId}`}
                   onOpen={(d, presetAction) => navigate(`/ta/candidates/${candidateId}/documents/${d.id}/verify${presetAction ? `?action=${encodeURIComponent(presetAction)}` : ''}`)}
                 />
               )}

@@ -6,6 +6,7 @@ import Card from '../../components/ta/Card.jsx';
 import Button from '../../components/ta/Button.jsx';
 import Tag from '../../components/ta/Tag.jsx';
 import EmptyState from '../../components/ta/EmptyState.jsx';
+import ReopenJobModal from '../../components/ta/ReopenJobModal.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -185,6 +186,7 @@ export default function TAJobDetailPage() {
   const [applicants, setApplicants] = useState([]);
   const [tab, setTab] = useState('details');
   const [events, setEvents] = useState(null);
+  const [reopening, setReopening] = useState(false);
 
   // jobs.applications has ON DELETE CASCADE — see the matching guard in
   // TAJobsPage. Archive (already built, non-destructive) is the path for a
@@ -252,6 +254,9 @@ export default function TAJobDetailPage() {
 
       <div className="ta-page-actions">
         <Button icon="Users" onClick={() => navigate(`/ta/candidates?job=${encodeURIComponent(job.title)}`)}>View applicants</Button>
+        {canEditJobs && job.status === 'archived' && (
+          <Button icon="Send" onClick={() => setReopening(true)}>Reopen Job</Button>
+        )}
         {canEditJobs && (
           <Button variant="ghost" icon="Pencil" onClick={() => navigate(`/ta/jobs/${job.id}/edit`)}>Edit job</Button>
         )}
@@ -259,6 +264,8 @@ export default function TAJobDetailPage() {
           <Button variant="danger" icon="Trash2" onClick={removeJob}>Delete job</Button>
         )}
       </div>
+
+      <ReopenJobModal open={reopening} job={job} onClose={() => setReopening(false)} />
 
       <div className="ta-tabs">
         {TABS.map((t) => (

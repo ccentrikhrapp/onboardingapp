@@ -13,7 +13,7 @@
 
 import { fail, ok, preflight } from "../_shared/http.ts";
 import { audit, currentProfile, isStaffRole, serviceClient } from "../_shared/supabase.ts";
-import { addEvent, notify, queueEmail, siteUrl } from "../_shared/workflow.ts";
+import { addEvent, isJobPastDeadline, notify, queueEmail, siteUrl } from "../_shared/workflow.ts";
 import { render } from "../_shared/emailTemplates.ts";
 import { computeAtsScore } from "../_shared/ats.ts";
 import { phoneOk } from "../_shared/phone.ts";
@@ -142,10 +142,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!jobRow) return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
     // Deadline check runs even if the nightly close_expired_jobs cron hasn't
-    // flipped the status to 'closed' yet (e.g. applying on the deadline's
-    // final hours in a different timezone than the cron's midnight UTC).
-    const pastDeadline = jobRow.deadline && new Date(jobRow.deadline) < new Date(new Date().toDateString());
-    if (jobRow.status !== "published" || pastDeadline) {
+    // archived the job yet — isJobPastDeadline is IST-based, the same
+    // business timezone the cron itself now uses.
+    if (jobRow.status !== "published" || isJobPastDeadline(jobRow.deadline)) {
       return fail("JOB_CLOSED", "This role is no longer accepting applications.", 410);
     }
     if (jobRow.application_limit != null) {

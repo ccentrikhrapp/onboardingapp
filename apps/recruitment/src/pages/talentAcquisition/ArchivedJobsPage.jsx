@@ -1,25 +1,35 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ta/Button.jsx';
 import TAHeader from '../../components/ta/TAHeader.jsx';
 import Toolbar from '../../components/ta/Toolbar.jsx';
 import EmptyState from '../../components/ta/EmptyState.jsx';
 import DataGrid from '../../components/ta/DataGrid.jsx';
+import ReopenJobModal from '../../components/ta/ReopenJobModal.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { useCollectionView } from '../../hooks/useCollectionView.js';
 import { formatDate } from '../../utils/format.js';
 
+const ARCHIVE_REASON_LABEL = {
+  manual_close: 'Manually Closed',
+  deadline_expired: 'Deadline Expired',
+  manual_archive: 'Manually Archived',
+};
+
 /* Non-destructive: an archived job is just jobs.status = 'archived' — every
    candidate, application, interview and activity record is untouched and
-   still reachable by opening the job (TAJobDetailPage). This page is read-
-   only by design: there's no Restore Job workflow (none exists elsewhere in
-   the app, and the brief says not to add one unless already supported).
+   still reachable by opening the job (TAJobDetailPage). A job lands here
+   automatically now, either by closing (cascades via the auto_archive_
+   closed_job DB trigger) or by its application deadline expiring (the
+   close_expired_jobs cron) — see migration job_archiving_automation.
    RLS already scopes `jobs` correctly per role (jobs_select_ta_assigned_
    only for a plain TA, jobs_manage_admin_tier for admin tier) — no
    additional filtering needed beyond status here. */
 export default function ArchivedJobsPage() {
   const navigate = useNavigate();
-  const { jobs } = useApp();
+  const { jobs, role } = useApp();
+  const canReopen = role === 'ta' || role === 'admin_ta' || role === 'admin';
+  const [reopening, setReopening] = useState(null);
 
   const rows = useMemo(() => jobs.filter((j) => j.status === 'archived'), [jobs]);
 
@@ -54,6 +64,7 @@ export default function ArchivedJobsPage() {
             { key: 'assignedToName', label: 'Assigned TA', sortable: true },
             { key: 'deadline', label: 'Closing Date', sortable: true },
             { key: 'archivedAt', label: 'Archived', sortable: true },
+            { key: 'archiveReason', label: 'Archive Reason', sortable: true },
             { key: 'actions', label: '' },
           ]}
           rows={view.rows}
@@ -75,15 +86,23 @@ export default function ArchivedJobsPage() {
                 <span className="ta-cell-strong">{formatDate(j.archivedAt)}</span><br />
                 <span className="ta-cell-sub">{j.archivedBy ? `by ${j.archivedBy}` : ''}</span>
               </td>
-              <td>
-                <Button variant="ghost" iconRight="ChevronRight" onClick={(e) => { e.stopPropagation(); navigate(`/ta/jobs/${j.id}`); }}>
-                  Open
-                </Button>
+              <td className="ta-cell-mute">{ARCHIVE_REASON_LABEL[j.archiveReason] || 'Manually Archived'}</td>
+              <td onClick={(e) => e.stopPropagation()}>
+                <span style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                  {canReopen && (
+                    <Button variant="ghost" icon="Send" onClick={() => setReopening(j)}>Reopen</Button>
+                  )}
+                  <Button variant="ghost" iconRight="ChevronRight" onClick={() => navigate(`/ta/jobs/${j.id}`)}>
+                    Open
+                  </Button>
+                </span>
               </td>
             </tr>
           )}
         />
       )}
+
+      <ReopenJobModal open={!!reopening} job={reopening} onClose={() => setReopening(null)} />
     </>
   );
 }

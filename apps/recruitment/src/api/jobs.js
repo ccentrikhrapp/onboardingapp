@@ -6,7 +6,7 @@ import { unwrap } from './client.js';
 // PostgREST would otherwise reject all three as an ambiguous relationship.
 const COLUMNS =
   'id, job_code, title, company, department, location, work_mode, employment_type, experience, description, responsibilities, required_skills, qualifications, preferred_skills, benefits, deadline, application_limit, interview_plan, status, created_at, ' +
-  'created_by, creator:profiles!jobs_created_by_fkey(full_name), assigned_ta, assignee:profiles!jobs_assigned_ta_fkey(full_name, email), archived_at, archived_by, archiver:profiles!jobs_archived_by_fkey(full_name, email)';
+  'created_by, creator:profiles!jobs_created_by_fkey(full_name), assigned_ta, assignee:profiles!jobs_assigned_ta_fkey(full_name, email), archived_at, archived_by, archive_reason, archiver:profiles!jobs_archived_by_fkey(full_name, email)';
 
 /** Excludes deadline-passed jobs even on the day they expire, ahead of the
     nightly cron job (close_expired_jobs) that formally closes their status. */
@@ -98,15 +98,34 @@ export function deleteJob(id) {
 
 /** A true partial update (unlike updateJob, which rewrites every field from
     its payload) — flips just the status, e.g. publishing a draft that was
-    sitting invisible to the public careers site. Archiving (RLS lets only
-    admin tier actually set this) also stamps who/when, since the Archived
-    Jobs listing needs that without a join through audit_logs for every row. */
-export function setJobStatus(id, status, { archivedBy } = {}) {
+    sitting invisible to the public careers site. A manually set 'closed'
+    status cascades to 'archived' on its own right after, via the
+    auto_archive_closed_job DB trigger (migration job_archiving_automation) —
+    this function only ever writes what was actually asked for; the caller
+    should re-read the row afterward to see the cascade's result. Archiving
+    directly (RLS lets only admin tier actually set this) also stamps
+    who/when/why, since the Archived Jobs listing needs that without a join
+    through audit_logs for every row. */
+export function setJobStatus(id, status, { archivedBy, archiveReason } = {}) {
   const row = { status };
   if (status === 'archived') {
     row.archived_at = new Date().toISOString();
     row.archived_by = archivedBy || null;
+    row.archive_reason = archiveReason || 'manual_archive';
   }
+  return supabase.from('jobs').update(row).eq('id', id).select(COLUMNS).single().then(unwrap);
+}
+
+/** Restores an archived job to 'published' — the ORIGINAL row (same Job ID,
+    description, applicants, interview/activity history); never a duplicate
+    posting. `deadline` is optional — pass it only when the recruiter chose
+    to change it (e.g. the previous one had already expired). RLS requires no
+    change here: a TA may already update any field, including status, on
+    their own assigned job as long as the new status isn't 'archived'
+    (jobs_update_ta) — 'published' already satisfies that. */
+export function reopenJob(id, { deadline } = {}) {
+  const row = { status: 'published', archived_at: null, archived_by: null, archive_reason: null };
+  if (deadline !== undefined) row.deadline = deadline || null;
   return supabase.from('jobs').update(row).eq('id', id).select(COLUMNS).single().then(unwrap);
 }
 
@@ -147,13 +166,26 @@ export function logJobStatusChanged(jobId, { actorProfileId, actorLabel, previou
   });
 }
 
+export function logJobDeadlineUpdated(jobId, { actorProfileId, actorLabel, previousDeadline, newDeadline } = {}) {
+  return logJobActivity(jobId, 'job.deadline_updated', {
+    actorProfileId, actorLabel,
+    previousState: { deadline: previousDeadline }, newState: { deadline: newDeadline },
+  });
+}
+
 const JOB_ACTIVITY_TONE = { published: 'blue', draft: 'grey', closed: 'amber', archived: 'grey' };
 
 function jobActivityTitle(e) {
   if (e.action === 'job.status_changed') {
     const s = e.new_state?.status;
-    return s === 'published' ? 'Job Published' : s === 'closed' ? 'Job Closed' : s === 'archived' ? 'Job Archived' : s === 'draft' ? 'Job Reverted to Draft' : 'Job Status Changed';
+    const wasArchived = e.previous_state?.status === 'archived';
+    if (s === 'published') return wasArchived ? 'Job Reopened' : 'Job Published';
+    if (s === 'closed') return 'Job Closed';
+    if (s === 'archived') return 'Job Archived';
+    if (s === 'draft') return 'Job Reverted to Draft';
+    return 'Job Status Changed';
   }
+  if (e.action === 'job.deadline_updated') return 'Application Deadline Updated';
   return { 'job.created': 'Job Created', 'job.assigned': 'Job Assigned', 'job.reassigned': 'Job Reassigned' }[e.action] || e.action;
 }
 
@@ -165,13 +197,19 @@ function jobActivityDescription(e) {
     case 'job.created': return `${next.title ? `${next.title} job` : 'Job'} created by ${by}.`;
     case 'job.assigned': return `Job assigned to ${next.assignedTa || 'someone'} by ${by}.`;
     case 'job.reassigned': return `Job reassigned from ${prev.assignedTa || 'nobody'} to ${next.assignedTa || 'nobody'} by ${by}.`;
-    case 'job.status_changed': return `Job ${next.status || 'status'} by ${by}${e.remarks ? ` — ${e.remarks}` : '.'}`;
+    case 'job.deadline_updated': return `Application deadline changed from ${prev.deadline || 'none'} to ${next.deadline || 'none'} by ${by}.`;
+    case 'job.status_changed': {
+      if (next.status === 'published' && prev.status === 'archived') return `Job reopened by ${by}.`;
+      if (next.status === 'archived' && !e.actor_label) return `Job archived automatically${e.remarks ? ` — ${e.remarks}` : '.'}`;
+      return `Job ${next.status || 'status'} by ${by}${e.remarks ? ` — ${e.remarks}` : '.'}`;
+    }
     default: return e.remarks || '';
   }
 }
 
 function jobActivityTone(e) {
   if (e.action === 'job.status_changed') return JOB_ACTIVITY_TONE[e.new_state?.status] || 'blue';
+  if (e.action === 'job.deadline_updated') return 'blue';
   return 'blue';
 }
 

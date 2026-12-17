@@ -33,6 +33,8 @@ const NAME_MAP = {
   Calendar: 'calendar_month', Paperclip: 'attach_file', LayoutGrid: 'grid_view',
   Trophy: 'emoji_events',
   ArrowUpDown: 'unfold_more',
+  Maximize: 'fullscreen', Minimize: 'fullscreen_exit',
+  ZoomIn: 'zoom_in', ZoomOut: 'zoom_out',
 };
 
 /**

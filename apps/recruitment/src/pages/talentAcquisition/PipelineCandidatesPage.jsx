@@ -75,14 +75,17 @@ export default function PipelineCandidatesPage() {
     // Pipeline ID ascending by default — stable, same as Job Candidates.
     // Click "Experience" to sort highest-to-lowest (or again for the reverse).
     initialSort: { key: 'code', dir: 'asc' },
-    // Archived candidates are hidden until the Status filter asks for them.
-    initialFilters: { statusLabel: (r) => r.statusLabel !== 'Archived' },
+    // A candidate successfully converted to a Job Candidate is done being a
+    // Pipeline Candidate — like Archived, they're hidden from the active
+    // pool by default (the talent pool, not a duplicate listing of people
+    // already past it) until the Status filter explicitly asks for them.
+    initialFilters: { statusLabel: (r) => r.statusLabel !== 'Archived' && r.statusLabel !== 'Moved to Job Candidate' },
   });
 
   const activeStatus = typeof view.filters.statusLabel === 'string' ? view.filters.statusLabel : 'all';
   const activeOffer = typeof view.filters.offerLabel === 'string' ? view.filters.offerLabel : 'all';
   const activeHiring = typeof view.filters.hiringLocation === 'string' ? view.filters.hiringLocation : 'all';
-  const setStatus = (v) => view.setFilter('statusLabel', v === 'all' ? (r) => r.statusLabel !== 'Archived' : v);
+  const setStatus = (v) => view.setFilter('statusLabel', v === 'all' ? (r) => r.statusLabel !== 'Archived' && r.statusLabel !== 'Moved to Job Candidate' : v);
   const hiringOptions = useMemo(
     () => [...new Set(all.map((r) => r.hiringLocation))].sort().map((l) => ({ value: l, label: l })),
     [all]

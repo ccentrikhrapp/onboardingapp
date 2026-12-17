@@ -12,7 +12,7 @@ import MoveToJobModal from '../../components/ta/MoveToJobModal.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { listPipelineCandidates, setPipelineArchived, listPipelineActivities, addPipelineActivity } from '../../api/pipeline.js';
-import { formatDate, formatDateTime, formatCurrencyINR } from '../../utils/format.js';
+import { formatDate, formatDateTime, formatCurrencyINR, initialsOf, avatarToneOf } from '../../utils/format.js';
 import { pipelineStatus, PIPELINE_STATUS_TONE, daysUntil, REMINDER_WINDOW_DAYS } from '../../utils/pipelineForm.js';
 import { SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
 
@@ -22,8 +22,10 @@ const ICONS = {
   'Interview Discussion': 'MessagesSquare', 'Job Discussion': 'Briefcase', 'Candidate Update': 'UserRoundCog', 'Status Update': 'Flag', Other: 'Circle',
 };
 const TITLES = { Added: 'Candidate added to Pipeline', Imported: 'Candidate imported to Pipeline' };
+// A compact dropdown, not a row of buttons that wraps across several lines
+// and crowds out the actual activity records below it.
 const FILTERS = [
-  { key: 'all', label: 'All', match: () => true },
+  { key: 'all', label: 'All Activity', match: () => true },
   { key: 'notes', label: 'Notes', match: (t) => t === 'Note' },
   { key: 'followups', label: 'Follow-ups', match: (t) => t === 'Follow-up' },
   { key: 'calls', label: 'Calls', match: (t) => t === 'Call' },
@@ -36,7 +38,21 @@ function Info({ label, children }) {
   return (
     <div className="ta-info__item">
       <span className="ta-info__label">{label}</span>
-      <span className="ta-info__value">{children ?? '—'}</span>
+      <span className="ta-info__value">{children ?? 'Not provided'}</span>
+    </div>
+  );
+}
+
+/* A subtle section heading + divider inside the single Candidate
+   Information card — distinct logical groups, not a separate oversized
+   card/tile per category. */
+function InfoSection({ title, children }) {
+  return (
+    <div className="ta-infosection">
+      <h4 className="ta-infosection__title">{title}</h4>
+      <div className="ta-info" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -150,27 +166,45 @@ export default function PipelineDetailsPage() {
 
   return (
     <>
-      <TAHeader
-        title={c ? c.name : 'Pipeline Candidate'}
-        subtitle={c ? `${c.position} · ${c.organisation} · ${c.code}` : undefined}
-        backTo="/ta/pipeline"
-        backLabel="Pipeline"
-      />
+      <TAHeader backTo="/ta/pipeline" backLabel="Pipeline" />
 
       {!c ? (
         <div style={{ padding: 24 }}><SkeletonBlock lines={3} /></div>
       ) : (
         <>
-          <div className="ta-page-actions">
-            <Tag tone={PIPELINE_STATUS_TONE[status]}>{status}</Tag>
-            {c.status === 'active' && <Button icon="ArrowRightLeft" onClick={() => setMoving(true)}>Move to Job Candidate</Button>}
-            {c.status !== 'moved' && <Button variant="ghost" icon="Pencil" onClick={() => setEditing(true)}>Edit</Button>}
-            {isSuperAdmin && c.status !== 'moved' && (
-              <Button variant="ghost" icon={c.status === 'archived' ? 'ArchiveRestore' : 'Archive'} onClick={toggleArchive}>
-                {c.status === 'archived' ? 'Restore' : 'Archive'}
-              </Button>
-            )}
-          </div>
+          <Card bodyStyle={{ padding: '16px 20px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, flexWrap: 'wrap' }}>
+              <span className={`ta-avatar ta-avatar--${avatarToneOf(c.name)}`} style={{ width: 46, height: 46, fontSize: 16, flexShrink: 0 }}>
+                {initialsOf(c.name)}
+              </span>
+              <div style={{ flex: 1, minWidth: 240 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <strong className="ta-profile-name" style={{ fontSize: 20 }}>{c.name}</strong>
+                  <span className={`ta-statuspill ta-statuspill--${PIPELINE_STATUS_TONE[status]}`}>{status}</span>
+                </div>
+                <div className="ta-cell-sub" style={{ marginTop: 2 }}>
+                  {c.position} at {c.organisation}
+                </div>
+                <div className="ta-profile-meta" style={{ marginTop: 6 }}>
+                  <span><Icon name="Hash" size={12} /> {c.code}</span>
+                  {c.currentLocation && <span><Icon name="MapPin" size={12} /> {c.currentLocation}</span>}
+                  <span><Icon name="Briefcase" size={12} /> {c.totalExp} yrs experience</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {c.status === 'active' && <Button icon="ArrowRightLeft" onClick={() => setMoving(true)}>Move to Job Candidate</Button>}
+                {c.status !== 'moved' && <Button variant="ghost" icon="Pencil" onClick={() => setEditing(true)}>Edit Profile</Button>}
+                {isSuperAdmin && c.status !== 'moved' && (
+                  <Button variant="ghost" icon={c.status === 'archived' ? 'ArchiveRestore' : 'Archive'} onClick={toggleArchive}>
+                    {c.status === 'archived' ? 'Restore' : 'Archive'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          <div style={{ height: 14 }} />
 
           {c.status === 'moved' && (
             <div className="ta-note ta-note--ok" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4, marginBottom: 16 }}>
@@ -192,29 +226,39 @@ export default function PipelineDetailsPage() {
           <div className="ta-detail-grid">
             <div className="ta-stack">
               <Card title="Candidate Information">
-                <div className="ta-info" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
+                <InfoSection title="Personal & Contact">
                   <Info label="Email">{c.email}</Info>
                   <Info label="Phone">{c.phone}</Info>
-                  <Info label="Total Exp">{c.totalExp} yrs</Info>
-                  <Info label="Relevant Exp">{c.relevantExp} yrs</Info>
+                  <Info label="Current Location">{c.currentLocation}</Info>
+                </InfoSection>
+
+                <InfoSection title="Professional Information">
+                  <Info label="Current Designation">{c.position}</Info>
+                  <Info label="Current Organisation">{c.organisation}</Info>
+                  <Info label="Total Experience">{c.totalExp} yrs</Info>
+                  <Info label="Relevant Experience">{c.relevantExp} yrs</Info>
+                </InfoSection>
+
+                <InfoSection title="Compensation & Availability">
                   <Info label="Current CTC">{formatCurrencyINR(c.currentCtc)}</Info>
                   <Info label="Expected CTC">{formatCurrencyINR(c.expectedCtc)}</Info>
+                  <Info label="Notice Period">{c.noticeDays} day{c.noticeDays === 1 ? '' : 's'}</Info>
                   <Info label="Offer in Hand">{c.offerInHand ? 'Yes' : 'No'}</Info>
-                  <Info label="Notice">{c.noticeDays} days</Info>
-                  <Info label="Current Location">{c.currentLocation}</Info>
-                  <Info label="Hiring Location">{c.hiringLocation}</Info>
-                  <Info label="Added by">{c.createdByName}</Info>
-                  <Info label="Created">{formatDate(c.createdAt)}</Info>
-                </div>
-              </Card>
-
-              <Card title="Availability">
-                <div className="ta-info" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))' }}>
                   <Info label="Expected Availability">{formatDate(c.expectedAvailability)}</Info>
-                  <Info label="Status">{status}</Info>
-                  <Info label="Next follow-up">{c.nextFollowUpDate ? formatDate(c.nextFollowUpDate) : 'None set'}</Info>
+                  <Info label="Preferred Hiring Location">{c.hiringLocation}</Info>
+                </InfoSection>
+
+                <InfoSection title="Follow-up Information">
+                  <Info label="Next Follow-up">{c.nextFollowUpDate ? formatDate(c.nextFollowUpDate) : 'None set'}</Info>
                   <Info label="Reminder">{days <= REMINDER_WINDOW_DAYS && c.status === 'active' ? (c.reminderDismissedAt ? 'Dismissed' : 'Due') : 'Not yet due'}</Info>
-                </div>
+                  <Info label="Current Pipeline Status">{status}</Info>
+                </InfoSection>
+
+                <InfoSection title="Record Information">
+                  <Info label="Added by">{c.createdByName}</Info>
+                  <Info label="Created on">{formatDate(c.createdAt)}</Info>
+                  <Info label="Last updated">{c.updatedAt ? formatDate(c.updatedAt) : 'Not provided'}</Info>
+                </InfoSection>
               </Card>
             </div>
 
@@ -242,16 +286,8 @@ export default function PipelineDetailsPage() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.key} type="button"
-                    className={`ta-btn ta-btn--sm${filter === f.key ? '' : ' ta-btn--ghost'}`}
-                    onClick={() => setFilter(f.key)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+              <div style={{ marginBottom: 10, maxWidth: 220 }}>
+                <Select value={filter} options={FILTERS.map((f) => ({ value: f.key, label: f.label }))} onChange={(e) => setFilter(e.target.value)} />
               </div>
 
               {activities === null ? (

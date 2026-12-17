@@ -22,7 +22,7 @@
 import { fail, ok, preflight } from "../_shared/http.ts";
 import { audit, serviceClient } from "../_shared/supabase.ts";
 import { verifyCareersRequest, CAREERS_COMPANIES } from "../_shared/careersAuth.ts";
-import { addEvent, notify, queueEmail, siteUrl } from "../_shared/workflow.ts";
+import { addEvent, isJobPastDeadline, notify, queueEmail, siteUrl } from "../_shared/workflow.ts";
 import { render } from "../_shared/emailTemplates.ts";
 import { computeAtsScore } from "../_shared/ats.ts";
 import { phoneOk } from "../_shared/phone.ts";
@@ -107,8 +107,7 @@ Deno.serve(async (req) => {
     if (!CAREERS_COMPANIES.includes(jobRow.company)) {
       return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
     }
-    const pastDeadline = jobRow.deadline && new Date(jobRow.deadline) < new Date(new Date().toDateString());
-    if (jobRow.status !== "published" || pastDeadline) {
+    if (jobRow.status !== "published" || isJobPastDeadline(jobRow.deadline)) {
       return fail("JOB_CLOSED", "This role is no longer accepting applications.", 410);
     }
     if (jobRow.application_limit != null) {

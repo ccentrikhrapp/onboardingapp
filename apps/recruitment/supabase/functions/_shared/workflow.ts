@@ -108,6 +108,20 @@ export function istDateParts(d: Date) {
   return { day_of_month, month_short, year, weekday, date, time, when };
 }
 
+// Today's calendar date in IST, as YYYY-MM-DD — comparable directly against
+// a job's `deadline` (a plain date, no time component). A job stays
+// available through the END of its deadline date in IST, not UTC midnight,
+// so this (not `new Date().toDateString()`, which reflects the server's own
+// zone) is what every deadline check — careers listing, apply, submit, the
+// close_expired_jobs cron — must use.
+export function istTodayDateString() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: IST }).format(new Date());
+}
+
+export function isJobPastDeadline(deadline: string | null | undefined) {
+  return !!deadline && deadline < istTodayDateString();
+}
+
 // Email + display name for a staff profile (TA, HR, ...), or null when there
 // is none to notify or it has no email on file — callers skip sending rather
 // than fail.

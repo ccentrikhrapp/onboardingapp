@@ -35,6 +35,7 @@ export function jobFromDb(row) {
     assignedToName: row.assignee?.full_name || row.assignee?.email || null,
     archivedAt: row.archived_at || null,
     archivedBy: row.archiver?.full_name || row.archiver?.email || null,
+    archiveReason: row.archive_reason || null,
   };
 }
 

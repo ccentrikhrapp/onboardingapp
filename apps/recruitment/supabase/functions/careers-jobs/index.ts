@@ -14,6 +14,7 @@
 import { fail, ok, preflight } from "../_shared/http.ts";
 import { serviceClient } from "../_shared/supabase.ts";
 import { verifyCareersRequest, CAREERS_COMPANIES } from "../_shared/careersAuth.ts";
+import { istTodayDateString } from "../_shared/workflow.ts";
 
 const COLUMNS =
   "id, job_code, title, department, location, work_mode, employment_type, " +
@@ -32,10 +33,11 @@ Deno.serve(async (req) => {
   }
 
   const svc = serviceClient();
-  // Same same-day cutoff submit-application uses, so a job doesn't disappear
-  // from the listing hours before the nightly close_expired_jobs cron would
-  // have closed it, nor stay listed past its own deadline.
-  const today = new Date().toISOString().slice(0, 10);
+  // Same same-day (IST business timezone) cutoff submit-application uses, so
+  // a job doesn't disappear from the listing hours before the nightly
+  // close_expired_jobs cron would have archived it, nor stay listed past its
+  // own deadline.
+  const today = istTodayDateString();
   const { data: jobs, error } = await svc
     .from("jobs")
     .select(COLUMNS)

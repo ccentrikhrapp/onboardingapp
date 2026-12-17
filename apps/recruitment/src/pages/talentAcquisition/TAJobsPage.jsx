@@ -68,9 +68,12 @@ export default function TAJobsPage() {
   }, []);
 
   // Archived jobs get their own section (see ArchivedJobsPage) — they stop
-  // showing up here the moment they're archived.
+  // showing up here the moment they're archived. 'closed' is excluded too:
+  // closing a job now cascades straight to 'archived' on its own (see
+  // migration job_archiving_automation), so it's never meant to be a
+  // resting state here — this guards against briefly-stale cached data.
   const rows = useMemo(
-    () => jobs.filter((j) => j.status !== 'archived').map((j) => ({ ...j, applicants: appsByJob[j.id] || 0 })),
+    () => jobs.filter((j) => j.status !== 'archived' && j.status !== 'closed').map((j) => ({ ...j, applicants: appsByJob[j.id] || 0 })),
     [jobs, appsByJob]
   );
 
@@ -196,25 +199,30 @@ export default function TAJobsPage() {
     }
   };
 
+  // Closing a published job now cascades straight to Archived on its own
+  // (see migration job_archiving_automation / auto_archive_closed_job) — so
+  // a job never actually sits at 'closed' long enough to show that label;
+  // the success toast says so plainly instead of naming a transient state.
   const changeJobStatus = async (job, status) => {
     try {
       await setJobStatus(job.id, status);
-      toast.success(`${job.title} is now ${STATUS_META[status]?.label.toLowerCase() || status}.`);
+      toast.success(status === 'closed' ? `${job.title} closed and archived.` : `${job.title} is now ${STATUS_META[status]?.label.toLowerCase() || status}.`);
     } catch (e) {
       toast.error(e.message || 'Could not update the job status.');
     }
   };
 
-  // Admin tier only (RLS jobs_update_ta now blocks a plain TA from ever
-  // setting status to 'archived') — non-destructive: every candidate,
-  // application, interview and activity record stays exactly as it is,
-  // only the job itself stops appearing in the active list.
+  // Admin tier only (RLS jobs_update_ta blocks a plain TA from ever setting
+  // status to 'archived' directly) — a manual override for retiring a draft
+  // or published posting without closing it first. Non-destructive: every
+  // candidate, application, interview and activity record stays exactly as
+  // it is, only the job itself stops appearing in the active list.
   const archiveJob = async (job) => {
     const ok = window.confirm(`Archive "${job.title}"? It will be removed from the active jobs list — all candidates, applications and activity are preserved and still reachable from Archived Jobs.`);
     if (!ok) return;
-    const reason = window.prompt('Reason for archiving (optional):') || undefined;
+    const remarks = window.prompt('Reason for archiving (optional):') || undefined;
     try {
-      await setJobStatus(job.id, 'archived', reason);
+      await setJobStatus(job.id, 'archived', { remarks, archiveReason: 'manual_archive' });
       toast.success(`${job.title} archived.`);
     } catch (e) {
       toast.error(e.message || 'Could not archive the job.');
@@ -317,9 +325,11 @@ export default function TAJobsPage() {
                   <RowMenu items={[
                     ...(canEditJobs ? [{ label: 'Edit', icon: 'Pencil', onClick: () => navigate(`/ta/jobs/${j.id}/edit`) }] : []),
                     ...(canEditJobs && j.status === 'draft' ? [{ label: 'Publish', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
+                    // Closing cascades straight to Archived — no separate
+                    // Reopen/Archive step lives here for 'closed' because a
+                    // job is never actually left sitting in that state.
                     ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
-                    ...(canEditJobs && j.status === 'closed' ? [{ label: 'Reopen', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
-                    ...(canManageJobs && j.status === 'closed' ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
+                    ...(canManageJobs && (j.status === 'draft' || j.status === 'published') ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
                     ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
                   ]} />
                   <button
