@@ -202,6 +202,28 @@ export default function TACandidatesPage() {
     }
   };
 
+  // Same selection set the Assign bar above uses — one set of checkboxes,
+  // multiple bulk actions, per the brief. Cascades at the DB level (versions,
+  // events, documents, interviews, offers — see deleteApplication), same as
+  // the single-row delete above.
+  const removeSelectedCandidates = async () => {
+    const ids = [...selected];
+    if (!ids.length) return;
+    const ok = window.confirm(
+      `Permanently delete ${ids.length} candidate${ids.length === 1 ? '' : 's'}' application${ids.length === 1 ? '' : 's'}? ` +
+      `This removes each application and everything attached to it — documents, interviews, offers. This can't be undone.`
+    );
+    if (!ok) return;
+    const deletedIds = [];
+    for (const id of ids) {
+      try { await deleteApplication(id); deletedIds.push(id); } catch { /* counted below */ }
+    }
+    setRemoteRows((prev) => (prev || []).filter((r) => !deletedIds.includes(r.id)));
+    setSelected(new Set());
+    if (deletedIds.length === ids.length) toast.success(`${deletedIds.length} application${deletedIds.length === 1 ? '' : 's'} deleted.`);
+    else toast.error(`${deletedIds.length} of ${ids.length} deleted. The rest could not be deleted.`);
+  };
+
   const initialFilters = {};
   if (stageParam !== 'all') initialFilters.status = (r) => STAGE_GROUPS[stageParam].match(r.status);
   if (jobParam) initialFilters.job = jobParam;
@@ -323,12 +345,32 @@ export default function TACandidatesPage() {
               {tas.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
             </select>
             <Button onClick={doAssign} disabled={!assignTo || assigning}>{assigning ? 'Assigning…' : 'Assign'}</Button>
+            <Button variant="danger" icon="Trash2" onClick={removeSelectedCandidates}>Delete Selected</Button>
           </span>
         </div>
       )}
 
       <DataGrid
-        columns={isSuperTa ? [{ key: 'select', label: '' }, ...COLUMNS] : COLUMNS}
+        columns={isSuperTa ? [{
+          key: 'select',
+          label: (
+            <input
+              type="checkbox"
+              checked={view.rows.length > 0 && view.rows.every((r) => selected.has(r.id))}
+              onChange={() => {
+                const pageIds = view.rows.map((r) => r.id);
+                const allSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+                setSelected((s) => {
+                  const next = new Set(s);
+                  if (allSelected) pageIds.forEach((id) => next.delete(id));
+                  else pageIds.forEach((id) => next.add(id));
+                  return next;
+                });
+              }}
+              aria-label="Select all on this page"
+            />
+          ),
+        }, ...COLUMNS] : COLUMNS}
         rows={view.rows}
         loading={remoteRows === null}
         sort={view.sort}

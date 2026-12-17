@@ -32,6 +32,7 @@ const NAME_MAP = {
   UsersRound: 'groups', Snowflake: 'ac_unit', List: 'list', Kanban: 'view_kanban',
   Calendar: 'calendar_month', Paperclip: 'attach_file', LayoutGrid: 'grid_view',
   Trophy: 'emoji_events',
+  ArrowUpDown: 'unfold_more',
 };
 
 /**

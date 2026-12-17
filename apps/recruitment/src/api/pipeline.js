@@ -37,6 +37,7 @@ export function pipelineFromDb(r) {
     movedByName: r.mover?.full_name || null,
     createdAt: r.created_at,
     createdByName: r.creator?.full_name || null,
+    updatedAt: r.updated_at,
   };
 }
 

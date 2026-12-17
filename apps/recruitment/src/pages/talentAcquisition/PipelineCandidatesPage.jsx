@@ -16,20 +16,23 @@ import { listPipelineCandidates, setPipelineArchived, deletePipelineCandidates }
 import { useApp } from '../../context/AppContext.jsx';
 import { pipelineStatus, PIPELINE_STATUS_TONE } from '../../utils/pipelineForm.js';
 import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
+import { formatCurrencyINR, formatDateTime } from '../../utils/format.js';
 
-// Pipeline ID and Experience get their own sortable columns, same as Job
-// Candidates — everything else (offer in hand, hiring location, expected
-// availability, added-by, activity history…) still lives in the drawer that
-// opens on row click.
+// Total/Relevant Experience and Current/Expected CTC each get their own
+// sortable column (numeric, not alphabetic) — kept distinct rather than
+// combined into one cell, per the table-design brief. Notice, Location,
+// offer-in-hand, hiring location, expected availability, added-by and
+// activity history still live in the drawer that opens on row click.
 const COLUMNS = [
   { key: 'name', label: 'Name', sortable: true },
   { key: 'code', label: 'Pipeline ID', sortable: true },
-  { key: 'position', label: 'Position', sortable: true },
-  { key: 'totalExp', label: 'Experience', sortable: true },
-  { key: 'ctc', label: 'CTC (Current → Expected)' },
-  { key: 'noticeDays', label: 'Notice', sortable: true },
-  { key: 'currentLocation', label: 'Location', sortable: true },
+  { key: 'position', label: 'Applied Job / Position', sortable: true },
+  { key: 'totalExp', label: 'Total Exp.', sortable: true },
+  { key: 'relevantExp', label: 'Relevant Exp.', sortable: true },
+  { key: 'currentCtc', label: 'Current CTC', sortable: true },
+  { key: 'expectedCtc', label: 'Expected CTC', sortable: true },
   { key: 'statusLabel', label: 'Status', sortable: true },
+  { key: 'updatedAt', label: 'Last Updated', sortable: true },
   { key: 'actions', label: '' },
 ];
 
@@ -181,11 +184,15 @@ export default function PipelineCandidatesPage() {
                 <span className="ta-cell-strong">{r.position}</span><br />
                 <span className="ta-cell-sub">{r.organisation}</span>
               </td>
-              <td className="ta-cell-mute">{r.totalExp} yrs total · {r.relevantExp} yrs rel.</td>
-              <td className="ta-cell-mute">{r.currentCtc} → {r.expectedCtc}{r.offerLabel === 'Yes' ? ' · offer in hand' : ''}</td>
-              <td className="ta-cell-mute">{r.noticeDays} d</td>
-              <td className="ta-cell-mute">{r.currentLocation}</td>
+              <td className="ta-cell-mute">{r.totalExp} yrs</td>
+              <td className="ta-cell-mute">{r.relevantExp} yrs</td>
+              <td className="ta-cell-strong">{formatCurrencyINR(r.currentCtc)}</td>
+              <td className="ta-cell-strong">
+                {formatCurrencyINR(r.expectedCtc)}
+                {r.offerLabel === 'Yes' && <> <Tag tone="green">Offer in hand</Tag></>}
+              </td>
               <td><Tag tone={PIPELINE_STATUS_TONE[r.statusLabel]}>{r.statusLabel}</Tag></td>
+              <td className="ta-cell-mute">{formatDateTime(r.updatedAt)}</td>
               <td>
                 <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
                   <RowMenu items={[

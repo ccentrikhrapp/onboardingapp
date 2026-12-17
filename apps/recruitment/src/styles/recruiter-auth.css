@@ -1,0 +1,196 @@
+/* ============================================================
+   Recruiter sign-in (/ta/login) — its own page, its own styles.
+   Deliberately not shared with .wsauth/.lp-nav (candidate + public site)
+   so nothing here can affect those screens. Fits one viewport, no scroll
+   on common desktop sizes; stacks and scrolls on narrow screens.
+   ============================================================ */
+
+.rsx-page {
+  --rsx-ink: #101828;
+  --rsx-sub: #667085;
+  --rsx-line: #e3e6ec;
+  --rsx-accent: #2563eb;
+  --rsx-accent-hover: #1d4ed8;
+
+  height: calc(100vh / var(--app-zoom, 1));
+  width: 100%;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  color: var(--rsx-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.rsx { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(380px, 46%) 1fr; }
+
+/* ---- left: branding ---- */
+.rsx__brand {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(40px, 5vw, 72px);
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.55), transparent 45%),
+    linear-gradient(160deg, #dde9fb 0%, #c9deFA 45%, #eaf2fd 100%);
+}
+/* Soft depth so the panel doesn't read as a flat, empty fill at larger
+   viewports — two faint blurred brand-blue orbs, nothing figurative. */
+.rsx__brand::before, .rsx__brand::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+}
+.rsx__brand::before {
+  width: 56vh; height: 56vh; right: -18vh; top: -22vh;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.22), transparent 70%);
+}
+.rsx__brand::after {
+  width: 46vh; height: 46vh; left: -16vh; bottom: -18vh;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.15), transparent 70%);
+}
+.rsx__brandInner { position: relative; z-index: 1; width: 100%; max-width: 460px; }
+.rsx__logo { display: block; height: 40px; width: auto; margin: 0 auto 32px; }
+.rsx__headline {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 2.6vw, 38px); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em;
+  color: #0b2a66;
+}
+.rsx__sub {
+  margin: 0 0 32px;
+  font-size: 15px; line-height: 1.55; color: #3c5a8f;
+}
+
+.rsx__journey { display: flex; align-items: flex-start; }
+.rsx__step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 9px; position: relative; }
+.rsx__step:not(:first-child)::before {
+  content: ""; position: absolute; top: 20px; right: 50%; width: 100%; height: 1px;
+  background: rgba(37, 99, 235, 0.28); z-index: 0;
+}
+.rsx__stepIcon {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #fff; border: 1px solid rgba(37, 99, 235, 0.22);
+  box-shadow: 0 3px 8px -3px rgba(15, 35, 75, 0.18);
+  color: var(--rsx-accent); flex-shrink: 0;
+}
+.rsx__stepIcon .material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.rsx__stepLabel { position: relative; z-index: 1; font-size: 12px; font-weight: 600; color: #30507e; white-space: nowrap; }
+
+/* ---- right: form ---- */
+.rsx__formside { display: flex; align-items: center; justify-content: center; padding: 24px; background: #fff; }
+.rsx__formwrap { width: 100%; max-width: 420px; }
+
+.rsx__title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.rsx__lede { margin: 7px 0 28px; font-size: 14px; color: var(--rsx-sub); }
+
+.rsx__alert {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 16px; padding: 10px 12px;
+  border-radius: 8px; background: #fef3f2; color: #b42318;
+  font-size: 13px; line-height: 1.4;
+}
+.rsx__alert--ok { background: #ecfdf3; color: #067647; }
+.rsx__alert svg, .rsx__alert .material-symbols-outlined { flex-shrink: 0; }
+
+.rsx__field { display: block; margin-bottom: 18px; }
+.rsx__label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 600; color: #344054; }
+
+.rsx__input {
+  display: block; width: 100%; height: 48px; box-sizing: border-box;
+  padding: 0 15px;
+  border: 1px solid var(--rsx-line); border-radius: 8px; background: #fff;
+  font: inherit; font-size: 15px; color: var(--rsx-ink);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.rsx__input::placeholder { color: #98a2b3; }
+.rsx__input:focus {
+  outline: none; border-color: var(--rsx-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.rsx__inputBox { position: relative; display: block; }
+.rsx__inputBox .rsx__input { padding-right: 44px; }
+.rsx__eye {
+  position: absolute; top: 50%; right: 5px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--rsx-sub); cursor: pointer;
+}
+.rsx__eye:hover { color: var(--rsx-ink); background: #f2f4f7; }
+
+.rsx__row { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 22px; }
+.rsx__remember { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13.5px; color: var(--rsx-ink); }
+.rsx__remember input { accent-color: var(--rsx-accent); width: 15px; height: 15px; cursor: pointer; margin: 0; }
+.rsx__forgot {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--rsx-accent);
+}
+.rsx__forgot:hover { color: var(--rsx-accent-hover); }
+
+.rsx__submit {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 48px;
+  border: 0; border-radius: 8px;
+  background: var(--rsx-accent); color: #fff;
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background 0.14s, transform 0.06s;
+}
+.rsx__submit:hover:not(:disabled) { background: var(--rsx-accent-hover); }
+.rsx__submit:active:not(:disabled) { transform: translateY(1px); }
+.rsx__submit:disabled { opacity: 0.65; cursor: default; }
+
+.rsx__spinner {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
+  animation: rsx-spin 0.6s linear infinite; flex-shrink: 0;
+}
+@keyframes rsx-spin { to { transform: rotate(360deg); } }
+
+.rsx__or { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: #98a2b3; }
+.rsx__or::before, .rsx__or::after { content: ""; flex: 1; height: 1px; background: var(--rsx-line); }
+
+.rsx__google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; height: 48px;
+  border: 1px solid var(--rsx-line); border-radius: 8px; background: #fff;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--rsx-ink); cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.rsx__google:hover:not(:disabled) { background: #f9fafb; border-color: #c2c9d6; }
+.rsx__google:disabled { opacity: 0.65; cursor: default; }
+
+.rsx__foot { margin: 22px 0 0; text-align: center; font-size: 12.5px; color: var(--rsx-sub); }
+
+/* ---- footer ----
+   A 3-column grid (not flex space-between) so the center tagline sits at
+   the actual viewport horizontal center, regardless of how long the left
+   and right text runs are. */
+.rsx-footer {
+  flex-shrink: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  padding: 14px clamp(20px, 4vw, 48px);
+  border-top: 1px solid #eceef2; background: #fff;
+  font-size: 12px; color: var(--rsx-sub);
+}
+.rsx-footer a { color: var(--rsx-sub); text-decoration: none; }
+.rsx-footer a:hover { text-decoration: underline; }
+.rsx-footer__left { justify-self: start; white-space: nowrap; }
+.rsx-footer__tag { justify-self: center; font-weight: 600; color: #475467; white-space: nowrap; }
+.rsx-footer__right { justify-self: end; white-space: nowrap; }
+@media (max-width: 640px) {
+  .rsx-footer { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; }
+  .rsx-footer__left, .rsx-footer__tag, .rsx-footer__right { justify-self: center; }
+}
+
+/* ---- loading screen (Google / session restore) ---- */
+.rsx-loading {
+  height: calc(100vh / var(--app-zoom, 1)); width: 100%;
+  display: grid; place-items: center; box-sizing: border-box;
+  background: #fff; color: var(--rsx-ink, #101828);
+}
+
+/* ---- responsive ---- */
+@media (max-width: 960px) {
+  .rsx-page { height: auto; overflow: visible; }
+  .rsx { grid-template-columns: 1fr; }
+  .rsx__brand { display: none; }
+  .rsx__formside { padding: 40px 22px; }
+}

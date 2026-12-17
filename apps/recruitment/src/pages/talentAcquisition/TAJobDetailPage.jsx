@@ -188,7 +188,14 @@ export default function TAJobDetailPage() {
   const [events, setEvents] = useState(null);
   const [editing, setEditing] = useState(false);
 
+  // jobs.applications has ON DELETE CASCADE — see the matching guard in
+  // TAJobsPage. Archive (already built, non-destructive) is the path for a
+  // job with real candidate history.
   const removeJob = async () => {
+    if (applicants.length > 0) {
+      toast.error(`This job has ${applicants.length} candidate application${applicants.length === 1 ? '' : 's'} and can't be deleted — archive it instead to preserve those records.`);
+      return;
+    }
     const ok = window.confirm(`Delete "${job.title}"? This can't be undone.`);
     if (!ok) return;
     try {

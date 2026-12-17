@@ -1467,6 +1467,19 @@
 }
 .ta-table th.sortable { cursor: pointer; user-select: none; }
 .ta-table th.sortable:hover { color: var(--ta-coral-ink); }
+.ta-sorticon--idle { opacity: 0.4; }
+.ta-table th.sortable:hover .ta-sorticon--idle { opacity: 0.75; }
+
+/* Expandable row — secondary job/candidate detail revealed inline instead
+   of a dedicated column, so the primary table never needs horizontal
+   scroll (see TAJobsPage's expandedId). */
+.ta-row-expanded { background: var(--ta-surface-soft); }
+.ta-row-expanded td { padding: 16px 20px; }
+.ta-row-expanded__grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;
+  margin-bottom: 12px; font-size: 13px;
+}
+.ta-row-expanded__grid > div { line-height: 1.6; }
 
 /* Body stays colorful by data type, not raw column position, so it holds up
    no matter which columns a given role sees (e.g. the admin-only select
