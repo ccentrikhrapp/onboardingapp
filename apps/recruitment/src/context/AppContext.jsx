@@ -82,7 +82,7 @@ export function AppProvider({ children }) {
 
   const setJobStatus = useCallback(async (id, status, remarks) => {
     const previous = (liveJobs || []).find((j) => j.id === id);
-    const row = await setJobStatusApi(id, status);
+    const row = await setJobStatusApi(id, status, { archivedBy: status === 'archived' ? auth.profile?.id : undefined });
     const job = jobFromDb(row);
     setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
     if (previous && previous.status !== job.status) {

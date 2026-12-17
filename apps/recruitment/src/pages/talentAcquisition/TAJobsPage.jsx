@@ -68,8 +68,10 @@ export default function TAJobsPage() {
       .catch(() => setAppsByJob({}));
   }, []);
 
+  // Archived jobs get their own section (see ArchivedJobsPage) — they stop
+  // showing up here the moment they're archived.
   const rows = useMemo(
-    () => jobs.map((j) => ({ ...j, applicants: appsByJob[j.id] || 0 })),
+    () => jobs.filter((j) => j.status !== 'archived').map((j) => ({ ...j, applicants: appsByJob[j.id] || 0 })),
     [jobs, appsByJob]
   );
 
@@ -187,9 +189,25 @@ export default function TAJobsPage() {
     }
   };
 
+  // Admin tier only (RLS jobs_update_ta now blocks a plain TA from ever
+  // setting status to 'archived') — non-destructive: every candidate,
+  // application, interview and activity record stays exactly as it is,
+  // only the job itself stops appearing in the active list.
+  const archiveJob = async (job) => {
+    const ok = window.confirm(`Archive "${job.title}"? It will be removed from the active jobs list — all candidates, applications and activity are preserved and still reachable from Archived Jobs.`);
+    if (!ok) return;
+    const reason = window.prompt('Reason for archiving (optional):') || undefined;
+    try {
+      await setJobStatus(job.id, 'archived', reason);
+      toast.success(`${job.title} archived.`);
+    } catch (e) {
+      toast.error(e.message || 'Could not archive the job.');
+    }
+  };
+
   return (
     <>
-      <TAHeader title="Jobs" subtitle={`${jobs.length} open positions · ${totalApplicants} applicants in total`} />
+      <TAHeader title="Jobs" subtitle={`${rows.length} open positions · ${totalApplicants} applicants in total`} />
 
       <Toolbar
         search={{ value: view.query, onChange: view.setQuery, placeholder: 'Search by Job ID, title, department…' }}
@@ -207,6 +225,7 @@ export default function TAJobsPage() {
         onClearAll={chips.length > 1 ? clearAll : undefined}
         action={(
           <span style={{ display: 'flex', gap: 8 }}>
+            <Button variant="ghost" icon="Archive" onClick={() => navigate('/ta/jobs/archived')}>Archived Jobs</Button>
             {canCreateJobs && <Button icon="Plus" onClick={() => setOpen(true)}>Create Job</Button>}
           </span>
         )}
@@ -282,6 +301,7 @@ export default function TAJobsPage() {
                     ...(canEditJobs && j.status === 'draft' ? [{ label: 'Publish', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
                     ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
                     ...(canEditJobs && j.status === 'closed' ? [{ label: 'Reopen', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
+                    ...(canManageJobs && j.status === 'closed' ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
                     ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
                   ]} />
                   <button className="ta-iconbtn" onClick={() => navigate(`/ta/jobs/${j.id}`)} aria-label="Open job"><Icon name="ChevronRight" size={17} /></button>

@@ -33,6 +33,8 @@ export function jobFromDb(row) {
     postedBy: row.creator?.full_name || null,
     assignedTa: row.assigned_ta || null,
     assignedToName: row.assignee?.full_name || row.assignee?.email || null,
+    archivedAt: row.archived_at || null,
+    archivedBy: row.archiver?.full_name || row.archiver?.email || null,
   };
 }
 

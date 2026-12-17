@@ -1,12 +1,12 @@
 import { supabase } from '../lib/supabase.js';
 import { unwrap } from './client.js';
 
-// Two FKs to profiles now exist on this table (created_by, assigned_ta), so
-// each embed needs an explicit constraint-name hint — PostgREST would
-// otherwise reject both as an ambiguous relationship.
+// Three FKs to profiles now exist on this table (created_by, assigned_ta,
+// archived_by), so each embed needs an explicit constraint-name hint —
+// PostgREST would otherwise reject all three as an ambiguous relationship.
 const COLUMNS =
   'id, job_code, title, company, department, location, work_mode, employment_type, experience, description, responsibilities, required_skills, qualifications, preferred_skills, benefits, deadline, application_limit, interview_plan, status, created_at, ' +
-  'created_by, creator:profiles!jobs_created_by_fkey(full_name), assigned_ta, assignee:profiles!jobs_assigned_ta_fkey(full_name, email)';
+  'created_by, creator:profiles!jobs_created_by_fkey(full_name), assigned_ta, assignee:profiles!jobs_assigned_ta_fkey(full_name, email), archived_at, archived_by, archiver:profiles!jobs_archived_by_fkey(full_name, email)';
 
 /** Excludes deadline-passed jobs even on the day they expire, ahead of the
     nightly cron job (close_expired_jobs) that formally closes their status. */
@@ -98,9 +98,16 @@ export function deleteJob(id) {
 
 /** A true partial update (unlike updateJob, which rewrites every field from
     its payload) — flips just the status, e.g. publishing a draft that was
-    sitting invisible to the public careers site. */
-export function setJobStatus(id, status) {
-  return supabase.from('jobs').update({ status }).eq('id', id).select(COLUMNS).single().then(unwrap);
+    sitting invisible to the public careers site. Archiving (RLS lets only
+    admin tier actually set this) also stamps who/when, since the Archived
+    Jobs listing needs that without a join through audit_logs for every row. */
+export function setJobStatus(id, status, { archivedBy } = {}) {
+  const row = { status };
+  if (status === 'archived') {
+    row.archived_at = new Date().toISOString();
+    row.archived_by = archivedBy || null;
+  }
+  return supabase.from('jobs').update(row).eq('id', id).select(COLUMNS).single().then(unwrap);
 }
 
 /** Records one job-lifecycle activity in the existing generic audit_logs
