@@ -9,12 +9,23 @@ const MAX_INLINE_FILTERS = 3;
    - `filters`: [{ label, value, onChange, options: [{value,label}] }]
    - `chips`: [{ key, label, onRemove }]  + `onClearAll`
    - `action`: element pinned to the right of the row
+   - `selection`: { count, label, children } — when count > 0, replaces
+     `action` in that same slot with the selection count + bulk-action
+     buttons (`children`), so a bulk toolbar is just another state of this
+     same row instead of a separate element appearing below it.
    - `pager`: { page, pageSize, total, onPage } — compact controls, far right
    A page with more than MAX_INLINE_FILTERS filters would otherwise wrap onto
    a second row, pushing `action`/`pager` down with it — the extra ones go
    behind a "More filters" button instead, so row one always stays one row. */
-export default function Toolbar({ search, filters = [], chips = [], onClearAll, action, pager }) {
-  const hasEnd = action || pager;
+export default function Toolbar({ search, filters = [], chips = [], onClearAll, action, selection, pager }) {
+  const selecting = selection && selection.count > 0;
+  const endContent = selecting ? (
+    <span className="ta-toolbar__selection">
+      <span className="ta-cell-strong">{selection.label}</span>
+      {selection.children}
+    </span>
+  ) : action;
+  const hasEnd = endContent || pager;
   const inline = filters.slice(0, MAX_INLINE_FILTERS);
   const overflow = filters.slice(MAX_INLINE_FILTERS);
   const overflowActive = overflow.filter((f) => f.value && f.value !== 'all').length;
@@ -74,7 +85,7 @@ export default function Toolbar({ search, filters = [], chips = [], onClearAll, 
         )}
         {hasEnd && (
           <div className="ta-toolbar__end">
-            {action}
+            {endContent}
             {pager && <Pager {...pager} compact />}
           </div>
         )}

@@ -49,7 +49,7 @@ export default function NotificationBell({ variant }) {
   const openNotification = (n) => {
     setOpen(false);
     if (n.entityType === 'pipeline_candidate' && n.entityId) {
-      navigate(`/ta/pipeline?open=${n.entityId}`);
+      navigate(`/ta/pipeline/${n.entityId}`);
     } else if (n.entityType === 'application' && n.entityId) {
       navigate(variant === 'ta' ? `/ta/candidates/${n.entityId}` : '/candidate/application');
     }

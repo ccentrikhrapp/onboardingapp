@@ -243,17 +243,17 @@ export default function CandidateStageDetailPage() {
               title="Pre-Offer Documents"
               action={w.docs.length > 0 && (() => {
                 const sm = summarizeDocuments(w.docs, new Set(w.docs.map((d) => d.document_requirements?.key)).size);
-                return <Tag tone={sm.ready ? 'green' : 'amber'}>{sm.ready ? 'All applicable requirements resolved' : `${sm.unresolved.length} to resolve`}</Tag>;
+                const approved = sm.approved + sm.approvedWithReason;
+                return <span className="ta-cell-sub">{approved} approved · {sm.ready ? 'all applicable requirements resolved' : `${sm.unresolved.length} outstanding`}</span>;
               })()}
             >
-              <p className="ta-cell-sub" style={{ marginBottom: 14 }}>Review each requirement and approve it — or the candidate's reason for not providing it — to send it to HR for final sign-off.</p>
               {w.docs.length === 0 ? (
                 <p className="ta-cell-sub">No documents requested yet.</p>
               ) : (
                 <TADocumentReview
                   docs={w.docs} onReload={w.reloadDocs}
                   onView={(d, file) => navigate(`/ta/candidates/${candidateId}/documents/${d.id}/verify${file?.slot ? `?slot=${encodeURIComponent(file.slot)}` : ''}`)}
-                  onOpen={(d) => navigate(`/ta/candidates/${candidateId}/documents/${d.id}/verify`)}
+                  onOpen={(d, presetAction) => navigate(`/ta/candidates/${candidateId}/documents/${d.id}/verify${presetAction ? `?action=${encodeURIComponent(presetAction)}` : ''}`)}
                 />
               )}
             </Card>

@@ -326,6 +326,20 @@ export default function TACandidatesPage() {
             <Button icon="UserPlus" onClick={() => navigate('/ta/candidates/new')}>Add Candidate</Button>
           </span>
         )}
+        selection={isSuperTa && selected.size > 0 ? {
+          count: selected.size,
+          label: `${selected.size} candidate${selected.size === 1 ? '' : 's'} selected`,
+          children: (
+            <>
+              <select className="ta-select" value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+                <option value="">Assign to…</option>
+                {tas.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
+              </select>
+              <Button onClick={doAssign} disabled={!assignTo || assigning}>{assigning ? 'Assigning…' : 'Assign'}</Button>
+              <Button variant="danger" icon="Trash2" onClick={removeSelectedCandidates}>Delete Selected</Button>
+            </>
+          ),
+        } : undefined}
         pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
       />
 
@@ -333,20 +347,6 @@ export default function TACandidatesPage() {
         <div className="ta-toolbar" style={{ marginTop: -6, marginBottom: 12 }}>
           <label className="ta-cell-sub">From <input type="date" className="ta-select" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} /></label>
           <label className="ta-cell-sub">To <input type="date" className="ta-select" value={customTo} onChange={(e) => setCustomTo(e.target.value)} /></label>
-        </div>
-      )}
-
-      {isSuperTa && selected.size > 0 && (
-        <div className="ta-note ta-note--info" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-          <span>{selected.size} candidate{selected.size === 1 ? '' : 's'} selected</span>
-          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select className="ta-select" value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
-              <option value="">Assign to…</option>
-              {tas.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
-            </select>
-            <Button onClick={doAssign} disabled={!assignTo || assigning}>{assigning ? 'Assigning…' : 'Assign'}</Button>
-            <Button variant="danger" icon="Trash2" onClick={removeSelectedCandidates}>Delete Selected</Button>
-          </span>
         </div>
       )}
 

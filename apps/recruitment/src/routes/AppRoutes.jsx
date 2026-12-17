@@ -45,11 +45,13 @@ const CandidateResumePage = lazy(() => import('../pages/talentAcquisition/Candid
 const CandidateNotesPage = lazy(() => import('../pages/talentAcquisition/CandidateNotesPage.jsx'));
 const TAJobsPage = lazy(() => import('../pages/talentAcquisition/TAJobsPage.jsx'));
 const TAJobDetailPage = lazy(() => import('../pages/talentAcquisition/TAJobDetailPage.jsx'));
+const EditJobPage = lazy(() => import('../pages/talentAcquisition/EditJobPage.jsx'));
 const ArchivedJobsPage = lazy(() => import('../pages/talentAcquisition/ArchivedJobsPage.jsx'));
 const TAManagementPage = lazy(() => import('../pages/talentAcquisition/TAManagementPage.jsx'));
 const CreateCandidatePage = lazy(() => import('../pages/talentAcquisition/CreateCandidatePage.jsx'));
 const BulkUploadCandidatesPage = lazy(() => import('../pages/talentAcquisition/BulkUploadCandidatesPage.jsx'));
 const PipelineCandidatesPage = lazy(() => import('../pages/talentAcquisition/PipelineCandidatesPage.jsx'));
+const PipelineDetailsPage = lazy(() => import('../pages/talentAcquisition/PipelineDetailsPage.jsx'));
 const PipelineBulkUploadPage = lazy(() => import('../pages/talentAcquisition/PipelineBulkUploadPage.jsx'));
 const TAInterviewsPage = lazy(() => import('../pages/talentAcquisition/TAInterviewsPage.jsx'));
 
@@ -117,6 +119,7 @@ export default function AppRoutes() {
         <Route path="/ta/applications" element={<Navigate to="/ta/candidates" replace />} />
         <Route path="/ta/pipeline" element={<PipelineCandidatesPage />} />
         <Route path="/ta/pipeline/bulk-upload" element={<PipelineBulkUploadPage />} />
+        <Route path="/ta/pipeline/:candidateId" element={<PipelineDetailsPage />} />
         <Route path="/ta/candidates" element={<TACandidatesPage />} />
         <Route path="/ta/candidates/new" element={<CreateCandidatePage />} />
         <Route path="/ta/candidates/bulk-upload" element={<BulkUploadCandidatesPage />} />
@@ -131,6 +134,7 @@ export default function AppRoutes() {
         <Route path="/ta/interviews" element={<TAInterviewsPage />} />
         <Route path="/ta/jobs" element={<TAJobsPage />} />
         <Route path="/ta/jobs/archived" element={<ArchivedJobsPage />} />
+        <Route path="/ta/jobs/:jobId/edit" element={<EditJobPage />} />
         <Route path="/ta/jobs/:jobId" element={<TAJobDetailPage />} />
         <Route path="/ta/team" element={<RoleRoute allow="team"><TAManagementPage /></RoleRoute>} />
         <Route path="/ta/settings" element={<SettingsPage />} />

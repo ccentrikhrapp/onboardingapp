@@ -10,6 +10,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { getApplication } from '../../api/applications.js';
 import { listApplicationDocuments, documentFileUrl, reviewDocument } from '../../api/documents.js';
 import { docStatusMeta, requiredSlots, slotLabel } from '../../utils/documentRules.js';
+import { DOCUMENT_CATEGORIES, canMarkNa, groupByEmployer } from '../../utils/documentCategories.js';
 import { formatDateTime } from '../../utils/format.js';
 import { SkeletonPage } from '../../components/common/States.jsx';
 
@@ -17,13 +18,7 @@ const ACTIONS = [
   { value: 'approve', label: 'Approve', needsRemark: false },
   { value: 'reupload_required', label: 'Return for correction', needsRemark: true },
   { value: 'reject', label: 'Reject', needsRemark: true },
-];
-const GROUPS = [
-  ['Identity proof', ['pan_card', 'aadhaar', 'passport']],
-  ['Education', ['tenth_cert', 'twelfth_cert', 'degree_marksheets']],
-  ['Address proof', ['address_proof', 'address_proof_permanent']],
-  ['Employment', ['prev_offer_letter', 'prev_appointment_letter', 'prev_relieving_letter', 'payslips_3m', 'increment_letter', 'employment_history']],
-  ['Other joining documents', ['passport_photos', 'cancelled_cheque', 'current_offer_letter', 'name_change_proof']],
+  { value: 'mark_na', label: 'Mark not applicable', needsRemark: false },
 ];
 const isImage = (name = '') => /\.(png|jpe?g|gif|webp)$/i.test(name);
 
@@ -67,6 +62,23 @@ export default function TADocumentVerifyPage() {
   const slots = doc ? requiredSlots(req) : [];
   const files = (doc?.document_files || []).filter((f) => f.is_current);
 
+  const availableActions = doc
+    ? ACTIONS.filter((a) => (a.value === 'mark_na' ? canMarkNa(doc) : ['uploaded', 'cannot_provide'].includes(doc.status)))
+    : [];
+
+  // The row's ⋯ menu (Reject / Clarify) deep-links here with ?action= so the
+  // decision the recruiter already chose is pre-selected instead of
+  // defaulting back to Approve.
+  useEffect(() => {
+    if (!doc) return;
+    const preset = searchParams.get('action');
+    const valid = availableActions.find((a) => a.value === preset);
+    setAction(valid ? valid.value : (availableActions[0]?.value || 'approve'));
+    setRemarks('');
+    setErr('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId, doc?.status]);
+
   // Deep-link from the candidate page's "View" on a specific slot/file.
   useEffect(() => {
     const slot = searchParams.get('slot');
@@ -84,15 +96,16 @@ export default function TADocumentVerifyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.storage_path]);
 
-  const back = () => navigate(`/ta/candidates/${candidateId}`);
+  const back = () => navigate(`/ta/candidates/${candidateId}/stage/documents`);
   const openDoc = (id) => { navigate(`/ta/candidates/${candidateId}/documents/${id}/verify`); setListOpen(false); };
 
   const grouped = useMemo(() => {
     const out = [];
-    for (const [title, keys] of GROUPS) {
-      const rows = docs.filter((d) => keys.includes(d.document_requirements?.key) && d.status !== 'not_applicable')
-        .sort((a, b) => (a.document_requirements?.display_order || 0) - (b.document_requirements?.display_order || 0));
-      if (rows.length) out.push([title, rows]);
+    for (const cat of DOCUMENT_CATEGORIES) {
+      const rows = docs.filter((d) => cat.reqKeys.includes(d.document_requirements?.key) && d.status !== 'not_applicable')
+        .sort((a, b) => (a.document_requirements?.display_order || 0) - (b.document_requirements?.display_order || 0) || (a.employer_index || 0) - (b.employer_index || 0));
+      if (!rows.length) continue;
+      out.push([cat.label, cat.key === 'employment' ? groupByEmployer(rows) : [{ label: null, rows }]]);
     }
     return out;
   }, [docs]);
@@ -106,15 +119,21 @@ export default function TADocumentVerifyPage() {
   );
 
   const meta = docStatusMeta(doc);
-  const reviewable = ['uploaded', 'cannot_provide'].includes(doc.status);
-  const chosen = ACTIONS.find((a) => a.value === action);
-  const canSubmit = reviewable && !busy && (!chosen.needsRemark || remarks.trim().length > 0);
+  const reviewable = availableActions.length > 0;
+  const chosen = availableActions.find((a) => a.value === action) || null;
+  const canSubmit = !!chosen && !busy && (!chosen.needsRemark || remarks.trim().length > 0);
 
   const submit = async () => {
+    if (!chosen) return;
     setErr(''); setBusy(true);
     try {
-      await reviewDocument(doc.id, action, chosen.needsRemark ? remarks.trim() : undefined);
-      toast.success(action === 'approve' ? 'Approved — sent to HR for final sign-off.' : action === 'reject' ? 'Document rejected.' : 'Sent back to the candidate for correction.');
+      await reviewDocument(doc.id, chosen.value, chosen.needsRemark ? remarks.trim() : undefined);
+      toast.success(
+        chosen.value === 'approve' ? 'Approved — sent to HR for final sign-off.'
+          : chosen.value === 'reject' ? 'Document rejected.'
+            : chosen.value === 'mark_na' ? 'Marked not applicable.'
+              : 'Sent back to the candidate for correction.'
+      );
       await load(true);
       setRemarks('');
     } catch (e) {
@@ -136,23 +155,28 @@ export default function TADocumentVerifyPage() {
         {/* ---------- document list ---------- */}
         <div className={`tadv-list${listOpen ? ' is-open' : ''}`}>
           <Card title="Checklist" bodyStyle={{ padding: 10, maxHeight: '78vh', overflowY: 'auto' }}>
-            {grouped.map(([title, rows]) => (
+            {grouped.map(([title, employerGroups]) => (
               <div key={title} style={{ marginBottom: 10 }}>
                 <div className="ta-cell-sub" style={{ fontWeight: 700, padding: '4px 6px', textTransform: 'uppercase', fontSize: 11, letterSpacing: '.03em' }}>{title}</div>
-                {rows.map((d) => {
-                  const m = docStatusMeta(d);
-                  const active = d.id === documentId;
-                  return (
-                    <button
-                      key={d.id} type="button" onClick={() => openDoc(d.id)}
-                      className={`tadv-docitem${active ? ' is-active' : ''}`}
-                    >
-                      <Icon name="FileText" size={14} />
-                      <span className="tadv-docitem__label">{d.document_requirements?.name}{d.employer_label ? ` — ${d.employer_label}` : ''}</span>
-                      <Tag tone={m.tone}>{m.label}</Tag>
-                    </button>
-                  );
-                })}
+                {employerGroups.map((g, gi) => (
+                  <div key={gi}>
+                    {g.label && <div className="ta-cell-sub" style={{ padding: '2px 6px', fontWeight: 600 }}>{g.label}</div>}
+                    {g.rows.map((d) => {
+                      const m = docStatusMeta(d);
+                      const active = d.id === documentId;
+                      return (
+                        <button
+                          key={d.id} type="button" onClick={() => openDoc(d.id)}
+                          className={`tadv-docitem${active ? ' is-active' : ''}`}
+                        >
+                          <Icon name="FileText" size={14} />
+                          <span className="tadv-docitem__label">{d.document_requirements?.name}</span>
+                          <Tag tone={m.tone}>{m.label}</Tag>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             ))}
           </Card>
@@ -210,20 +234,20 @@ export default function TADocumentVerifyPage() {
             ) : (
               <>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
-                  {ACTIONS.map((a) => (
+                  {availableActions.map((a) => (
                     <label key={a.value} className="ta-check">
                       <input type="radio" name="verify-action" checked={action === a.value} onChange={() => { setAction(a.value); setErr(''); }} />
                       <span>{a.label}</span>
                     </label>
                   ))}
                 </div>
-                {chosen.needsRemark && (
+                {chosen?.needsRemark && (
                   <Field label={action === 'reject' ? 'Reason for rejection' : 'What should the candidate correct?'} required hint="The candidate sees this exact text.">
                     <Textarea rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
                   </Field>
                 )}
                 {err && <div className="ta-field__error" style={{ marginBottom: 8 }}><Icon name="AlertCircle" size={12} /> {err}</div>}
-                <Button onClick={submit} disabled={!canSubmit}>{busy ? 'Saving…' : `Submit: ${chosen.label}`}</Button>
+                <Button onClick={submit} disabled={!canSubmit}>{busy ? 'Saving…' : `Submit: ${chosen?.label || ''}`}</Button>
               </>
             )}
           </Card>

@@ -6,7 +6,6 @@ import Card from '../../components/ta/Card.jsx';
 import Button from '../../components/ta/Button.jsx';
 import Tag from '../../components/ta/Tag.jsx';
 import EmptyState from '../../components/ta/EmptyState.jsx';
-import CreateJobDrawer from '../../components/workflow/CreateJobDrawer.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -173,7 +172,7 @@ const TABS = [
 export default function TAJobDetailPage() {
   const { jobId } = useParams();
   const navigate = useNavigate();
-  const { getJob, updateJob, deleteJob, role } = useApp();
+  const { getJob, deleteJob, role } = useApp();
   // A plain TA only ever gets here for a job assigned to them (RLS
   // jobs_select_ta_assigned_only already hides any other job), and can only
   // edit that same assigned job (jobs_update_ta); admin tier can edit any
@@ -186,7 +185,6 @@ export default function TAJobDetailPage() {
   const [applicants, setApplicants] = useState([]);
   const [tab, setTab] = useState('details');
   const [events, setEvents] = useState(null);
-  const [editing, setEditing] = useState(false);
 
   // jobs.applications has ON DELETE CASCADE — see the matching guard in
   // TAJobsPage. Archive (already built, non-destructive) is the path for a
@@ -255,7 +253,7 @@ export default function TAJobDetailPage() {
       <div className="ta-page-actions">
         <Button icon="Users" onClick={() => navigate(`/ta/candidates?job=${encodeURIComponent(job.title)}`)}>View applicants</Button>
         {canEditJobs && (
-          <Button variant="ghost" icon="Pencil" onClick={() => setEditing(true)}>Edit job</Button>
+          <Button variant="ghost" icon="Pencil" onClick={() => navigate(`/ta/jobs/${job.id}/edit`)}>Edit job</Button>
         )}
         {canManageJobs && (
           <Button variant="danger" icon="Trash2" onClick={removeJob}>Delete job</Button>
@@ -420,23 +418,6 @@ export default function TAJobDetailPage() {
         </div>
       )}
 
-      {canEditJobs && (
-        <CreateJobDrawer
-          open={editing}
-          job={job}
-          canAssignTa={canManageJobs}
-          onClose={() => setEditing(false)}
-          onCreate={async (payload) => {
-            try {
-              await updateJob(job.id, payload);
-              setEditing(false);
-              toast.success(`${payload.title} updated.`);
-            } catch (e) {
-              toast.error(e.message || 'Could not update the job.');
-            }
-          }}
-        />
-      )}
     </>
   );
 }

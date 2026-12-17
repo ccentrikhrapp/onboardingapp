@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import TAHeader from '../../components/ta/TAHeader.jsx';
@@ -42,13 +42,9 @@ const STATUS_META = {
 export default function TAJobsPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { jobs, createJob, updateJob, deleteJob, setJobStatus, role } = useApp();
+  const { jobs, createJob, deleteJob, setJobStatus, role } = useApp();
   const isSuperAdmin = role === 'admin';
   const [pickedJobs, setPickedJobs] = useState([]);
-  // Which row's secondary details (company, location/mode, posted by,
-  // assigned TA, apply-by) are expanded inline — one at a time, so the
-  // table never needs horizontal scrolling for that information.
-  const [expandedId, setExpandedId] = useState(null);
   // Every TA-workspace role can post a job; a plain TA can only edit a job
   // assigned to them (jobs_update_ta) — this list already only shows jobs
   // RLS lets them see (jobs_select_ta_assigned_only), so canEditJobs being
@@ -59,7 +55,6 @@ export default function TAJobsPage() {
   const canEditJobs = canCreateJobs;
   const canManageJobs = role === 'admin' || role === 'admin_ta';
   const [open, setOpen] = useState(false);
-  const [editingJob, setEditingJob] = useState(null);
   const [appsByJob, setAppsByJob] = useState({});
 
   useEffect(() => {
@@ -250,16 +245,18 @@ export default function TAJobsPage() {
             {canCreateJobs && <Button icon="Plus" onClick={() => setOpen(true)}>Create Job</Button>}
           </span>
         )}
+        selection={isSuperAdmin && pickedJobs.length > 0 ? {
+          count: pickedJobs.length,
+          label: `${pickedJobs.length} selected`,
+          children: (
+            <>
+              <Button variant="danger" icon="Trash2" onClick={removeSelectedJobs}>Delete selected</Button>
+              <Button variant="ghost" onClick={() => setPickedJobs([])}>Clear selection</Button>
+            </>
+          ),
+        } : undefined}
         pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
       />
-
-      {isSuperAdmin && pickedJobs.length > 0 && (
-        <div className="ta-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-          <span className="ta-cell-strong">{pickedJobs.length} selected</span>
-          <Button variant="danger" icon="Trash2" onClick={removeSelectedJobs}>Delete selected</Button>
-          <Button variant="ghost" onClick={() => setPickedJobs([])}>Clear selection</Button>
-        </div>
-      )}
 
       {view.rows.length === 0 ? (
         <EmptyState icon="Briefcase" title="No jobs found" message="Try a different search, or create a new job." />
@@ -295,67 +292,46 @@ export default function TAJobsPage() {
           onSort={view.onSort}
           pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
           empty={{ icon: 'Briefcase', title: 'No jobs found', message: 'Try a different search, or create a new job.' }}
-          renderRow={(j) => {
-            const expanded = expandedId === j.id;
-            return (
-              <Fragment key={j.id}>
-                <tr onClick={() => navigate(`/ta/jobs/${j.id}`)} style={{ cursor: 'pointer' }}>
-                  {isSuperAdmin && (
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox" aria-label={`Select ${j.title}`}
-                        checked={pickedJobs.includes(j.id)}
-                        onChange={() => setPickedJobs((p) => (p.includes(j.id) ? p.filter((x) => x !== j.id) : [...p, j.id]))}
-                      />
-                    </td>
-                  )}
-                  <td className="ta-cell-strong">{j.code || '—'}</td>
-                  <td>
-                    <span className="ta-cell-cand__name">{j.title}{j.custom ? ' ' : ''}{j.custom && <Tag tone="blue">New</Tag>}</span>
-                  </td>
-                  <td className="ta-cell-mute">{j.department}</td>
-                  <td className="ta-cell-mute">{j.experience || '—'}</td>
-                  <td><Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants}</Tag></td>
-                  <td><Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag></td>
-                  <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
-                  <td>
-                    <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
-                      <RowMenu items={[
-                        ...(canEditJobs ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditingJob(j) }] : []),
-                        ...(canEditJobs && j.status === 'draft' ? [{ label: 'Publish', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
-                        ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
-                        ...(canEditJobs && j.status === 'closed' ? [{ label: 'Reopen', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
-                        ...(canManageJobs && j.status === 'closed' ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
-                        ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
-                      ]} />
-                      <button
-                        className="ta-iconbtn" aria-label={expanded ? 'Hide details' : 'Show more details'}
-                        onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : j.id); }}
-                      >
-                        <Icon name={expanded ? 'ChevronUp' : 'ChevronDown'} size={17} />
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-                {expanded && (
-                  <tr className="ta-row-expanded" onClick={(e) => e.stopPropagation()}>
-                    <td colSpan={isSuperAdmin ? 8 : 7}>
-                      <div className="ta-row-expanded__grid">
-                        <div><span className="ta-cell-sub">Company</span><br />{j.company ? j.company : <Tag tone="amber">Needs company</Tag>}</div>
-                        <div><span className="ta-cell-sub">Location / Mode</span><br />{j.location || '—'}{j.workMode ? ` · ${j.workMode}` : ''}{j.employmentType ? ` · ${j.employmentType}` : ''}</div>
-                        <div><span className="ta-cell-sub">Posted By</span><br />{j.postedBy ? j.postedBy : <Tag tone="amber">Unknown</Tag>}</div>
-                        {canManageJobs && (
-                          <div><span className="ta-cell-sub">Assigned TA</span><br />{j.assignedToName ? j.assignedToName : <Tag tone="amber">Unassigned</Tag>}</div>
-                        )}
-                        <div><span className="ta-cell-sub">Apply By</span><br />{formatDate(j.deadline)}</div>
-                      </div>
-                      <Button variant="ghost" iconRight="ArrowRight" onClick={() => navigate(`/ta/jobs/${j.id}`)}>Open full job details</Button>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          }}
+          renderRow={(j) => (
+            <tr key={j.id} onClick={() => navigate(`/ta/jobs/${j.id}`)} style={{ cursor: 'pointer' }}>
+              {isSuperAdmin && (
+                <td onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox" aria-label={`Select ${j.title}`}
+                    checked={pickedJobs.includes(j.id)}
+                    onChange={() => setPickedJobs((p) => (p.includes(j.id) ? p.filter((x) => x !== j.id) : [...p, j.id]))}
+                  />
+                </td>
+              )}
+              <td className="ta-cell-strong">{j.code || '—'}</td>
+              <td>
+                <span className="ta-cell-cand__name">{j.title}{j.custom ? ' ' : ''}{j.custom && <Tag tone="blue">New</Tag>}</span>
+              </td>
+              <td className="ta-cell-mute">{j.department}</td>
+              <td className="ta-cell-mute">{j.experience || '—'}</td>
+              <td><Tag tone={j.applicants ? 'blue' : 'grey'}>{j.applicants}</Tag></td>
+              <td><Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag></td>
+              <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
+              <td>
+                <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
+                  <RowMenu items={[
+                    ...(canEditJobs ? [{ label: 'Edit', icon: 'Pencil', onClick: () => navigate(`/ta/jobs/${j.id}/edit`) }] : []),
+                    ...(canEditJobs && j.status === 'draft' ? [{ label: 'Publish', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
+                    ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
+                    ...(canEditJobs && j.status === 'closed' ? [{ label: 'Reopen', icon: 'Send', onClick: () => changeJobStatus(j, 'published') }] : []),
+                    ...(canManageJobs && j.status === 'closed' ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
+                    ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
+                  ]} />
+                  <button
+                    className="ta-iconbtn" onClick={() => navigate(`/ta/jobs/${j.id}`)}
+                    aria-label={`View ${j.title}`} title="View Job Details"
+                  >
+                    <Icon name="ArrowUpRight" size={17} />
+                  </button>
+                </span>
+              </td>
+            </tr>
+          )}
         />
       )}
 
@@ -370,23 +346,6 @@ export default function TAJobsPage() {
             toast.success(`${job.title} published (${job.code || job.id}).`);
           } catch (e) {
             toast.error(e.message || 'Could not create the job.');
-          }
-        }}
-      />
-
-      <CreateJobDrawer
-        open={!!editingJob}
-        job={editingJob}
-        canSetPostedBy={canManageJobs}
-        canAssignTa={canManageJobs}
-        onClose={() => setEditingJob(null)}
-        onCreate={async (payload) => {
-          try {
-            const job = await updateJob(editingJob.id, payload);
-            setEditingJob(null);
-            toast.success(`${job.title} updated.`);
-          } catch (e) {
-            toast.error(e.message || 'Could not update the job.');
           }
         }}
       />

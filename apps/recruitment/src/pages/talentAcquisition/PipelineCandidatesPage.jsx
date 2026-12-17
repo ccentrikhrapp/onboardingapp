@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import TAHeader from '../../components/ta/TAHeader.jsx';
 import DataGrid from '../../components/ta/DataGrid.jsx';
@@ -7,7 +7,6 @@ import Toolbar from '../../components/ta/Toolbar.jsx';
 import Tag from '../../components/ta/Tag.jsx';
 import Button from '../../components/ta/Button.jsx';
 import RowMenu from '../../components/ta/RowMenu.jsx';
-import PipelineDrawer from '../../components/ta/PipelineDrawer.jsx';
 import PipelineFormModal from '../../components/ta/PipelineFormModal.jsx';
 import MoveToJobModal from '../../components/ta/MoveToJobModal.jsx';
 import { useCollectionView } from '../../hooks/useCollectionView.js';
@@ -15,14 +14,13 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { listPipelineCandidates, setPipelineArchived, deletePipelineCandidates } from '../../api/pipeline.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { pipelineStatus, PIPELINE_STATUS_TONE } from '../../utils/pipelineForm.js';
-import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
-import { formatCurrencyINR, formatDateTime } from '../../utils/format.js';
+import { SkeletonBlock } from '../../components/common/States.jsx';
 
-// Relevant Exp., Current/Expected CTC and Last Updated move into the row's
-// expandable detail panel (toggled from the actions column) so the table
-// keeps to columns that fit most screens without horizontal scrolling.
-// Notice, Location, offer-in-hand, hiring location, expected availability,
-// added-by and activity history still live in the drawer that opens on row click.
+// Relevant Exp., Current/Expected CTC, Notice, Location, offer-in-hand,
+// hiring location, expected availability, added-by and activity history all
+// live on the dedicated Pipeline Details page (PipelineDetailsPage) that the
+// row's navigation arrow opens — this table only needs what fits without
+// horizontal scrolling.
 const COLUMNS = [
   { key: 'name', label: 'Name', sortable: true },
   { key: 'code', label: 'Pipeline ID', sortable: true },
@@ -34,21 +32,17 @@ const COLUMNS = [
 
 const STATUS_OPTIONS = ['Active', 'Reminder Due', 'Moved to Job Candidate', 'Archived'];
 
-/* Pipeline Candidates — the future-hiring pool. Click a row for the side
-   drawer (details + activity timeline); "Move to Job Candidate" hands a
-   candidate to the normal Job Candidates workflow for a chosen job. */
+/* Pipeline Candidates — the future-hiring pool. Click a row (or its
+   navigation arrow) to open the dedicated Pipeline Details page;
+   "Move to Job Candidate" hands a candidate to the normal Job Candidates
+   workflow for a chosen job. */
 export default function PipelineCandidatesPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { role } = useApp();
   const isSuperAdmin = role === 'admin';
   const [picked, setPicked] = useState([]);
-  // Which row's secondary details (relevant exp, CTC, last updated) are
-  // expanded inline — one at a time, mirroring TAJobsPage's table.
-  const [expandedId, setExpandedId] = useState(null);
-  const [sp, setSp] = useSearchParams();
   const [rows, setRows] = useState(null);
-  const [selectedId, setSelectedId] = useState(sp.get('open'));
   const [editing, setEditing] = useState(null); // candidate | 'new'
   const [moving, setMoving] = useState(null);
 
@@ -73,12 +67,6 @@ export default function PipelineCandidatesPage() {
   };
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
-
-  // Opened from a reminder popup / bell notification (?open=<id>).
-  useEffect(() => {
-    const id = sp.get('open');
-    if (id) setSelectedId(id);
-  }, [sp]);
 
   const all = rows || [];
   const view = useCollectionView(all, {
@@ -105,12 +93,6 @@ export default function PipelineCandidatesPage() {
     setStatus('all');
     view.setFilter('offerLabel', 'all');
     view.setFilter('hiringLocation', 'all');
-  };
-
-  const selected = all.find((r) => r.id === selectedId) || null;
-  const closeDrawer = () => {
-    setSelectedId(null);
-    if (sp.get('open')) { sp.delete('open'); setSp(sp, { replace: true }); }
   };
 
   const toggleArchive = async (c) => {
@@ -142,16 +124,18 @@ export default function PipelineCandidatesPage() {
             <Button icon="UserPlus" onClick={() => setEditing('new')}>Add Candidate</Button>
           </span>
         )}
+        selection={isSuperAdmin && picked.length > 0 ? {
+          count: picked.length,
+          label: `${picked.length} selected`,
+          children: (
+            <>
+              <Button variant="danger" icon="Trash2" onClick={removeSelected}>Delete selected</Button>
+              <Button variant="ghost" onClick={() => setPicked([])}>Clear selection</Button>
+            </>
+          ),
+        } : undefined}
         pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
       />
-
-      {isSuperAdmin && picked.length > 0 && (
-        <div className="ta-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-          <span className="ta-cell-strong">{picked.length} selected</span>
-          <Button variant="danger" icon="Trash2" onClick={removeSelected}>Delete selected</Button>
-          <Button variant="ghost" onClick={() => setPicked([])}>Clear selection</Button>
-        </div>
-      )}
 
       {rows === null ? (
         <div style={{ padding: 24 }}><SkeletonBlock lines={3} /></div>
@@ -167,79 +151,45 @@ export default function PipelineCandidatesPage() {
           onSort={view.onSort}
           pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
           empty={{ icon: 'Users', title: 'No pipeline candidates', message: all.length ? 'Try changing the filters or search.' : 'Add candidates you want to keep in touch with for future openings.' }}
-          renderRow={(r) => {
-            const expanded = expandedId === r.id;
-            return (
-              <Fragment key={r.id}>
-                <tr onClick={() => setSelectedId(r.id)} style={{ cursor: 'pointer' }}>
-                  {isSuperAdmin && (
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)}
-                        onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />
-                    </td>
-                  )}
-                  <td>
-                    <span className="ta-cell-cand__name">{r.name}</span>
-                  </td>
-                  <td><Tag tone="grey">{r.code}</Tag></td>
-                  <td>
-                    <span className="ta-cell-strong">{r.position}</span><br />
-                    <span className="ta-cell-sub">{r.organisation}</span>
-                  </td>
-                  <td className="ta-cell-mute">{r.totalExp} yrs</td>
-                  <td><Tag tone={PIPELINE_STATUS_TONE[r.statusLabel]}>{r.statusLabel}</Tag></td>
-                  <td>
-                    <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
-                      <RowMenu items={[
-                        ...(r.status !== 'moved' ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(r) }] : []),
-                        ...(r.status === 'active' ? [{ label: 'Move to Job Candidate', icon: 'ArrowRightLeft', onClick: () => setMoving(r) }] : []),
-                        ...(r.status !== 'moved' ? [{
-                          label: r.status === 'archived' ? 'Restore' : 'Archive',
-                          icon: r.status === 'archived' ? 'ArchiveRestore' : 'Archive',
-                          onClick: () => toggleArchive(r),
-                        }] : []),
-                      ]} />
-                      <button
-                        className="ta-iconbtn" aria-label={expanded ? 'Hide details' : 'Show more details'}
-                        onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : r.id); }}
-                      >
-                        <Icon name={expanded ? 'ChevronUp' : 'ChevronDown'} size={17} />
-                      </button>
-                      <button className="ta-iconbtn" onClick={() => setSelectedId(r.id)} aria-label={`View ${r.name}`} title="View details"><Icon name="ChevronRight" size={17} /></button>
-                    </span>
-                  </td>
-                </tr>
-                {expanded && (
-                  <tr className="ta-row-expanded" onClick={(e) => e.stopPropagation()}>
-                    <td colSpan={isSuperAdmin ? 7 : 6}>
-                      <div className="ta-row-expanded__grid">
-                        <div><span className="ta-cell-sub">Relevant Exp.</span><br />{r.relevantExp} yrs</div>
-                        <div><span className="ta-cell-sub">Current CTC</span><br />{formatCurrencyINR(r.currentCtc)}</div>
-                        <div>
-                          <span className="ta-cell-sub">Expected CTC</span><br />
-                          {formatCurrencyINR(r.expectedCtc)}
-                          {r.offerLabel === 'Yes' && <> <Tag tone="green">Offer in hand</Tag></>}
-                        </div>
-                        <div><span className="ta-cell-sub">Last Updated</span><br />{formatDateTime(r.updatedAt)}</div>
-                      </div>
-                      <Button variant="ghost" iconRight="ArrowRight" onClick={() => setSelectedId(r.id)}>Open full details</Button>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          }}
-        />
-      )}
-
-      {selected && (
-        <PipelineDrawer
-          candidate={selected}
-          onClose={closeDrawer}
-          onEdit={() => setEditing(selected)}
-          onMove={() => setMoving(selected)}
-          onArchive={() => toggleArchive(selected)}
-          onChanged={load}
+          renderRow={(r) => (
+            <tr key={r.id} onClick={() => navigate(`/ta/pipeline/${r.id}`)} style={{ cursor: 'pointer' }}>
+              {isSuperAdmin && (
+                <td onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)}
+                    onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />
+                </td>
+              )}
+              <td>
+                <span className="ta-cell-cand__name">{r.name}</span>
+              </td>
+              <td><Tag tone="grey">{r.code}</Tag></td>
+              <td>
+                <span className="ta-cell-strong">{r.position}</span><br />
+                <span className="ta-cell-sub">{r.organisation}</span>
+              </td>
+              <td className="ta-cell-mute">{r.totalExp} yrs</td>
+              <td><Tag tone={PIPELINE_STATUS_TONE[r.statusLabel]}>{r.statusLabel}</Tag></td>
+              <td>
+                <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
+                  <RowMenu items={[
+                    ...(r.status !== 'moved' ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(r) }] : []),
+                    ...(r.status === 'active' ? [{ label: 'Move to Job Candidate', icon: 'ArrowRightLeft', onClick: () => setMoving(r) }] : []),
+                    ...(r.status !== 'moved' ? [{
+                      label: r.status === 'archived' ? 'Restore' : 'Archive',
+                      icon: r.status === 'archived' ? 'ArchiveRestore' : 'Archive',
+                      onClick: () => toggleArchive(r),
+                    }] : []),
+                  ]} />
+                  <button
+                    className="ta-iconbtn" onClick={() => navigate(`/ta/pipeline/${r.id}`)}
+                    aria-label={`View ${r.name}`} title="View Pipeline Details"
+                  >
+                    <Icon name="ArrowUpRight" size={17} />
+                  </button>
+                </span>
+              </td>
+            </tr>
+          )}
         />
       )}
 
@@ -248,7 +198,7 @@ export default function PipelineCandidatesPage() {
           open
           candidate={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => { setEditing(null); load(); setSelectedId(saved.id); }}
+          onSaved={() => { setEditing(null); load(); }}
         />
       )}
 

@@ -98,7 +98,7 @@ export default function UniversalSearch({ jobs, apps }) {
             <>
               <div className="ta-cell-sub" style={{ padding: '6px 8px', fontWeight: 600 }}>Pipeline Candidates</div>
               {results.pipelineR.map((p) => (
-                <button key={p.id} type="button" className="ta-searchresult" onClick={() => go(`/ta/pipeline?open=${p.id}`)}>
+                <button key={p.id} type="button" className="ta-searchresult" onClick={() => go(`/ta/pipeline/${p.id}`)}>
                   <span className="ta-cell-strong">{p.name}</span>
                   <span className="ta-cell-sub">{p.code} · {p.position}{p.organisation ? ` @ ${p.organisation}` : ''}</span>
                 </button>

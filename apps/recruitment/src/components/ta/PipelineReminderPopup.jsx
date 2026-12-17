@@ -44,7 +44,7 @@ export default function PipelineReminderPopup() {
               Expected Availability: {formatDate(c.expectedAvailability)}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <Button onClick={() => navigate(`/ta/pipeline?open=${c.id}`)}>View Candidate</Button>
+              <Button onClick={() => navigate(`/ta/pipeline/${c.id}`)}>View Candidate</Button>
               <Button variant="ghost" onClick={() => dismiss(c.id)}>Dismiss</Button>
             </div>
           </div>

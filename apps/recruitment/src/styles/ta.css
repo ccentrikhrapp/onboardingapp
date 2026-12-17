@@ -1470,17 +1470,6 @@
 .ta-sorticon--idle { opacity: 0.4; }
 .ta-table th.sortable:hover .ta-sorticon--idle { opacity: 0.75; }
 
-/* Expandable row — secondary job/candidate detail revealed inline instead
-   of a dedicated column, so the primary table never needs horizontal
-   scroll (see TAJobsPage's expandedId). */
-.ta-row-expanded { background: var(--ta-surface-soft); }
-.ta-row-expanded td { padding: 16px 20px; }
-.ta-row-expanded__grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;
-  margin-bottom: 12px; font-size: 13px;
-}
-.ta-row-expanded__grid > div { line-height: 1.6; }
-
 /* Body stays colorful by data type, not raw column position, so it holds up
    no matter which columns a given role sees (e.g. the admin-only select
    checkbox shifting everything over by one). */
@@ -1709,6 +1698,7 @@
 @media (max-width: 700px) {
   .ta-toolbar__end { margin-left: 0; width: 100%; justify-content: flex-end; }
 }
+.ta-toolbar__selection { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ta-search--wide { width: 100%; min-width: 180px; max-width: 320px; flex: 1 1 320px; }
 .ta-searchresult {
   display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left;
@@ -2063,37 +2053,6 @@
   background: var(--ta-blue-wash); color: var(--ta-blue);
   display: flex; align-items: center; justify-content: center;
 }
-/* document review rows (TA pre-offer checklist) — a real 3-column layout
-   (Document details | Status | Actions), the same column widths on every
-   row regardless of document-name length or status-label length, instead
-   of everything floating based on each row's own content. */
-.ta-docrow--wide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 260px;
-  align-items: start;
-  gap: 10px 16px;
-  padding: 13px 14px;
-}
-.ta-docrow__details { display: flex; align-items: flex-start; gap: 11px; min-width: 0; }
-.ta-docrow__status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 2px; }
-.ta-docrow__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-@media (max-width: 900px) {
-  .ta-docrow--wide { grid-template-columns: 1fr; }
-  .ta-docrow__status { flex-direction: row; align-items: center; }
-  .ta-docrow__actions { justify-content: flex-start; }
-}
-
-/* compact summary tiles above the document checklist — same numbers as
-   before, just smaller so eight of them don't read as eight dashboard
-   cards. */
-.ta-docsum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.ta-docsum__tile {
-  border: 1px solid var(--ta-line); border-radius: 10px; padding: 8px 10px;
-  min-height: 52px; display: flex; flex-direction: column; justify-content: center;
-}
-.ta-docsum__n { font-size: 17px; font-weight: 700; line-height: 1.2; }
-@media (max-width: 760px) { .ta-docsum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
 /* the row-level "⋯ More" menu — groups Reject / Mark not applicable out of
    the main action line so Approve reads as the obviously primary action. */
 .ta-rowmenu { position: relative; display: inline-flex; }
