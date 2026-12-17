@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, logJobAssignment } from '../api/jobs.js';
+import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, logJobAssignment, logJobCreated, logJobStatusChanged } from '../api/jobs.js';
 import { jobFromDb } from '../api/mappers.js';
 
 /**
@@ -47,6 +47,11 @@ export function AppProvider({ children }) {
       const row = await createJobApi(withDefaultAssignment);
       const job = jobFromDb(row);
       setLiveJobs((prev) => [job, ...(prev || [])]);
+      logJobCreated(job.id, {
+        actorProfileId: auth.profile?.id,
+        actorLabel: auth.profile?.full_name || null,
+        title: job.title,
+      }).catch(() => { /* activity logging is best-effort, never blocks the save */ });
       return job;
     },
     [auth.role, auth.profile]
@@ -75,12 +80,22 @@ export function AppProvider({ children }) {
     setLiveJobs((prev) => (prev || []).filter((j) => j.id !== id));
   }, []);
 
-  const setJobStatus = useCallback(async (id, status) => {
+  const setJobStatus = useCallback(async (id, status, remarks) => {
+    const previous = (liveJobs || []).find((j) => j.id === id);
     const row = await setJobStatusApi(id, status);
     const job = jobFromDb(row);
     setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
+    if (previous && previous.status !== job.status) {
+      logJobStatusChanged(id, {
+        actorProfileId: auth.profile?.id,
+        actorLabel: auth.profile?.full_name || null,
+        previousStatus: previous.status,
+        newStatus: job.status,
+        remarks,
+      }).catch(() => { /* activity logging is best-effort, never blocks the save */ });
+    }
     return job;
-  }, []);
+  }, [liveJobs, auth.profile]);
 
   const selectors = useMemo(() => {
     const allJobs = liveJobs || [];

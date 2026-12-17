@@ -2140,6 +2140,13 @@
 }
 .ta-timeline li > div { flex: 1; min-width: 0; }
 .ta-timeline li > div .ta-cell-strong { font-size: 12.5px; }
+
+/* Job Activity's tone-coded dots (see JobActivityTab) — blue is the
+   .ta-timeline__dot default above; these are the other four categories. */
+.ta-timeline__dot--green { border-color: var(--tag-green-fg); color: var(--tag-green-fg); box-shadow: 0 0 0 3px var(--tag-green-bg); }
+.ta-timeline__dot--amber { border-color: var(--tag-amber-fg); color: var(--tag-amber-fg); box-shadow: 0 0 0 3px var(--tag-amber-bg); }
+.ta-timeline__dot--red { border-color: var(--tag-red-fg); color: var(--tag-red-fg); box-shadow: 0 0 0 3px var(--tag-red-bg); }
+.ta-timeline__dot--grey { border-color: var(--ta-text-mute); color: var(--ta-text-mute); box-shadow: 0 0 0 3px var(--tag-grey-bg); }
 @media (prefers-reduced-motion: reduce) {
   .ta-timeline li, .ta-timeline li:first-child .ta-timeline__dot { animation: none; }
 }

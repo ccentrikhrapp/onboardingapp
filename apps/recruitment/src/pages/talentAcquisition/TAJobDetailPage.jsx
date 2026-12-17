@@ -13,7 +13,8 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { createLink, setLinkActive, createConfidentialInvite, listConfidentialInvites } from '../../api/applicationLinks.js';
 import { Field, Input } from '../../components/ta/Field.jsx';
 import { emailError } from '../../utils/validation.js';
-import { listApplications, listRecentEvents } from '../../api/applications.js';
+import { listApplications } from '../../api/applications.js';
+import { getJobActivity } from '../../api/jobs.js';
 import { APP_STATUS, stageIndexForStatus, stageBadgeForStatus } from '../../constants/statuses.js';
 import { formatDate, formatDateTime, initialsOf, avatarToneOf } from '../../utils/format.js';
 import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
@@ -164,7 +165,7 @@ function List({ title, items }) {
 const TABS = [
   { key: 'details', label: 'Job Details', icon: 'FileText' },
   { key: 'candidates', label: 'Candidates', icon: 'Users' },
-  { key: 'timeline', label: 'Timeline & Notes', icon: 'History' },
+  { key: 'timeline', label: 'Activity', icon: 'History' },
   { key: 'team', label: 'Hiring Team', icon: 'UsersRound' },
   { key: 'settings', label: 'Settings', icon: 'Settings' },
 ];
@@ -207,10 +208,10 @@ export default function TAJobDetailPage() {
 
   useEffect(() => {
     if (tab !== 'timeline' || events !== null) return;
-    listRecentEvents(200)
-      .then((list) => setEvents((list || []).filter((e) => e.applications?.jobs?.title === job?.title)))
+    getJobActivity(jobId)
+      .then(setEvents)
       .catch(() => setEvents([]));
-  }, [tab, events, job?.title]);
+  }, [tab, events, jobId]);
 
   const breakdown = BREAKDOWN.map((b) => ({
     ...b,
@@ -346,19 +347,20 @@ export default function TAJobDetailPage() {
 
       {tab === 'timeline' && (
         <div className="ta-stack">
-          <Card title="Timeline">
+          <Card title="Job Activity">
             {events === null ? (
               <SkeletonBlock lines={4} />
             ) : events.length === 0 ? (
-              <p className="ta-cell-mute">No activity yet for this role's applicants.</p>
+              <p className="ta-cell-mute">No activity yet for this job.</p>
             ) : (
               <ol className="ta-timeline">
                 {events.map((e) => (
                   <li key={e.id}>
-                    <span className="ta-timeline__dot"><Icon name="Check" size={9} /></span>
+                    <span className={`ta-timeline__dot${e.tone && e.tone !== 'blue' ? ` ta-timeline__dot--${e.tone}` : ''}`}><Icon name="Check" size={9} /></span>
                     <div>
-                      <div className="ta-cell-strong">{e.title}{e.description ? ` — ${e.description}` : ''}</div>
-                      <div className="ta-cell-sub">{formatDateTime(e.created_at)}{e.actor_label ? ` · ${e.actor_label}` : ''}</div>
+                      <div className="ta-cell-strong">{e.title}</div>
+                      {e.description && <div className="ta-cell-sub">{e.description}</div>}
+                      <div className="ta-cell-sub">{formatDateTime(e.at)} · {e.actor}</div>
                     </div>
                   </li>
                 ))}

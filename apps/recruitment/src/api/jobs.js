@@ -103,20 +103,120 @@ export function setJobStatus(id, status) {
   return supabase.from('jobs').update({ status }).eq('id', id).select(COLUMNS).single().then(unwrap);
 }
 
-/** Records a job assignment/reassignment in the job's activity timeline —
-    the existing generic audit_logs table (entity_type 'job'), not a new
-    table. RLS (audit_logs_insert_job_assignment) only lets admin tier write
-    these two action types, attributed to themselves — called right after a
-    successful updateJob() whose payload changed assignedTa (see
-    AppContext.updateJob). Best-effort: never blocks the assignment itself. */
-export function logJobAssignment(jobId, { actorProfileId, actorLabel, previousTaName, newTaName } = {}) {
+/** Records one job-lifecycle activity in the existing generic audit_logs
+    table (entity_type 'job') — not a new table. RLS
+    (audit_logs_insert_job_activity) only lets someone already authorized on
+    this job (admin tier, or the TA it's assigned to) write a 'job.*' entry,
+    attributed to themselves. Best-effort: never blocks the real action. */
+function logJobActivity(jobId, action, { actorProfileId, actorLabel, previousState, newState, remarks } = {}) {
   return supabase.from('audit_logs').insert({
     actor_profile_id: actorProfileId || null,
     actor_label: actorLabel || null,
-    action: previousTaName ? 'job.reassigned' : 'job.assigned',
+    action,
     entity_type: 'job',
     entity_id: jobId,
-    previous_state: previousTaName ? { assignedTa: previousTaName } : null,
-    new_state: { assignedTa: newTaName || null },
+    previous_state: previousState ?? null,
+    new_state: newState ?? null,
+    remarks: remarks || null,
   }).then(unwrap);
+}
+
+export function logJobCreated(jobId, { actorProfileId, actorLabel, title } = {}) {
+  return logJobActivity(jobId, 'job.created', { actorProfileId, actorLabel, newState: { title } });
+}
+
+export function logJobAssignment(jobId, { actorProfileId, actorLabel, previousTaName, newTaName } = {}) {
+  return logJobActivity(jobId, previousTaName ? 'job.reassigned' : 'job.assigned', {
+    actorProfileId, actorLabel,
+    previousState: previousTaName ? { assignedTa: previousTaName } : null,
+    newState: { assignedTa: newTaName || null },
+  });
+}
+
+export function logJobStatusChanged(jobId, { actorProfileId, actorLabel, previousStatus, newStatus, remarks } = {}) {
+  return logJobActivity(jobId, 'job.status_changed', {
+    actorProfileId, actorLabel, remarks,
+    previousState: { status: previousStatus }, newState: { status: newStatus },
+  });
+}
+
+const JOB_ACTIVITY_TONE = { published: 'blue', draft: 'grey', closed: 'amber', archived: 'grey' };
+
+function jobActivityTitle(e) {
+  if (e.action === 'job.status_changed') {
+    const s = e.new_state?.status;
+    return s === 'published' ? 'Job Published' : s === 'closed' ? 'Job Closed' : s === 'archived' ? 'Job Archived' : s === 'draft' ? 'Job Reverted to Draft' : 'Job Status Changed';
+  }
+  return { 'job.created': 'Job Created', 'job.assigned': 'Job Assigned', 'job.reassigned': 'Job Reassigned' }[e.action] || e.action;
+}
+
+function jobActivityDescription(e) {
+  const prev = e.previous_state || {};
+  const next = e.new_state || {};
+  const by = e.actor_label || 'someone';
+  switch (e.action) {
+    case 'job.created': return `${next.title ? `${next.title} job` : 'Job'} created by ${by}.`;
+    case 'job.assigned': return `Job assigned to ${next.assignedTa || 'someone'} by ${by}.`;
+    case 'job.reassigned': return `Job reassigned from ${prev.assignedTa || 'nobody'} to ${next.assignedTa || 'nobody'} by ${by}.`;
+    case 'job.status_changed': return `Job ${next.status || 'status'} by ${by}${e.remarks ? ` — ${e.remarks}` : '.'}`;
+    default: return e.remarks || '';
+  }
+}
+
+function jobActivityTone(e) {
+  if (e.action === 'job.status_changed') return JOB_ACTIVITY_TONE[e.new_state?.status] || 'blue';
+  return 'blue';
+}
+
+function candidateEventTone(type, title) {
+  const t = `${type || ''} ${title || ''}`.toLowerCase();
+  if (/reject|declin|not_progressing|cancel|withdraw|missed|no.show/.test(t)) return 'red';
+  if (/resched/.test(t)) return 'amber';
+  if (/accept|select|hire|employ|clear/.test(t)) return 'green';
+  return 'blue';
+}
+
+/** One centralized job timeline, merged at read time from two EXISTING
+    sources rather than written to a third table:
+      - audit_logs (entity_type 'job') — job created/assigned/reassigned/
+        status changes, logged above.
+      - application_events for every application against this job —
+        candidate/interview/offer activity the existing workflow edge
+        functions (see _shared/workflow.ts's addEvent) already record.
+    RLS on both tables already scopes a plain TA to only what they're
+    authorized to see; this does no additional client-side filtering. */
+export async function getJobActivity(jobId) {
+  const [jobEvents, apps] = await Promise.all([
+    supabase.from('audit_logs')
+      .select('id, action, actor_label, previous_state, new_state, remarks, created_at')
+      .eq('entity_type', 'job').eq('entity_id', jobId)
+      .order('created_at', { ascending: false })
+      .then(unwrap),
+    supabase.from('applications').select('id').eq('job_id', jobId).then(unwrap),
+  ]);
+  const appIds = (apps || []).map((a) => a.id);
+  const candidateEvents = appIds.length
+    ? await supabase.from('application_events')
+        .select('id, type, title, description, actor_label, created_at')
+        .in('application_id', appIds)
+        .order('created_at', { ascending: false })
+        .then(unwrap)
+    : [];
+  const fromJob = (jobEvents || []).map((e) => ({
+    id: `audit-${e.id}`,
+    title: jobActivityTitle(e),
+    description: jobActivityDescription(e),
+    actor: e.actor_label || 'System',
+    at: e.created_at,
+    tone: jobActivityTone(e),
+  }));
+  const fromCandidates = (candidateEvents || []).map((e) => ({
+    id: `app-${e.id}`,
+    title: e.title,
+    description: e.description,
+    actor: e.actor_label || 'System',
+    at: e.created_at,
+    tone: candidateEventTone(e.type, e.title),
+  }));
+  return [...fromJob, ...fromCandidates].sort((a, b) => new Date(b.at) - new Date(a.at));
 }
