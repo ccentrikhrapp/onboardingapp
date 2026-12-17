@@ -45,8 +45,11 @@ export default function TAJobsPage() {
   const { jobs, createJob, updateJob, deleteJob, setJobStatus, role } = useApp();
   const isSuperAdmin = role === 'admin';
   const [pickedJobs, setPickedJobs] = useState([]);
-  // Every TA-workspace role can post a job and edit any posting (matches the
-  // DB's jobs_update_ta policy) — removing one stays admin-tier only
+  // Every TA-workspace role can post a job; a plain TA can only edit a job
+  // assigned to them (jobs_update_ta) — this list already only shows jobs
+  // RLS lets them see (jobs_select_ta_assigned_only), so canEditJobs being
+  // the same as canCreateJobs is still correct for every row actually
+  // rendered here. Deleting a posting stays admin-tier only
   // (jobs_manage_admin_tier).
   const canCreateJobs = role === 'ta' || role === 'admin' || role === 'admin_ta';
   const canEditJobs = canCreateJobs;
@@ -72,7 +75,7 @@ export default function TAJobsPage() {
 
   const view = useCollectionView(rows, {
     searchFields: [
-      'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description', 'postedBy',
+      'code', 'title', 'company', 'department', 'location', 'workMode', 'employmentType', 'experience', 'description', 'postedBy', 'assignedToName',
       (j) => STATUS_META[j.status]?.label || j.status || '',
       (j) => (j.requiredSkills || []).join(' '),
       (j) => (j.preferredSkills || []).join(' '),
@@ -230,6 +233,7 @@ export default function TAJobsPage() {
             { key: 'location', label: 'Location / Mode' },
             { key: 'experience', label: 'Experience' },
             { key: 'postedBy', label: 'Posted By', sortable: true },
+            ...(canManageJobs ? [{ key: 'assignedTa', label: 'Assigned TA', sortable: true }] : []),
             { key: 'createdAt', label: 'Posted On', sortable: true },
             { key: 'deadline', label: 'Apply By', sortable: true },
             { key: 'status', label: 'Status', sortable: true },
@@ -264,6 +268,9 @@ export default function TAJobsPage() {
               </td>
               <td className="ta-cell-mute">{j.experience || '—'}</td>
               <td>{j.postedBy ? <span className="ta-cell-mute">{j.postedBy}</span> : <Tag tone="amber">Unknown</Tag>}</td>
+              {canManageJobs && (
+                <td>{j.assignedToName ? <span className="ta-cell-mute">{j.assignedToName}</span> : <Tag tone="amber">Unassigned</Tag>}</td>
+              )}
               <td className="ta-cell-mute">{formatDate(j.createdAt)}</td>
               <td className="ta-cell-mute">{formatDate(j.deadline)}</td>
               <td><Tag tone={STATUS_META[j.status]?.tone || 'grey'}>{STATUS_META[j.status]?.label || j.status}</Tag></td>
@@ -287,6 +294,7 @@ export default function TAJobsPage() {
 
       <CreateJobDrawer
         open={open}
+        canAssignTa={canManageJobs}
         onClose={() => setOpen(false)}
         onCreate={async (payload) => {
           try {
@@ -303,6 +311,7 @@ export default function TAJobsPage() {
         open={!!editingJob}
         job={editingJob}
         canSetPostedBy={canManageJobs}
+        canAssignTa={canManageJobs}
         onClose={() => setEditingJob(null)}
         onCreate={async (payload) => {
           try {

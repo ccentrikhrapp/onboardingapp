@@ -1,0 +1,6 @@
+-- Placeholder: this migration was already applied directly to the live
+-- database (name: "other_documents") from outside this git checkout, and
+-- its original .sql file was never committed here. Recreated as an empty
+-- no-op purely so local migration history has an entry matching what the
+-- remote database already recorded as applied — this file intentionally
+-- changes nothing.

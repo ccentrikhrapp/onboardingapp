@@ -4,7 +4,7 @@ import Button from '../common/Button.jsx';
 import { Field, Input, Select, Textarea } from '../common/Field.jsx';
 import ChipsInput from '../common/ChipsInput.jsx';
 import { notPastDateError, numberError } from '../../utils/validation.js';
-import { listStaffForAttribution } from '../../api/staff.js';
+import { listStaffForAttribution, listTAs } from '../../api/staff.js';
 
 const DEPARTMENTS = ['Sales', 'Human Resource', 'Talent Acquisition', 'SAP ABAP', 'SAP Functional'];
 const WORK_MODES = ['Hybrid', 'Remote', 'On-site'];
@@ -22,7 +22,7 @@ function formFromJob(job) {
     return {
       title: '', company: COMPANIES[0], department: DEPARTMENTS[0], location: '', workMode: 'Hybrid',
       employmentType: 'Full-time', experience: '', deadline: '', applicationLimit: '',
-      interviewPlan: '',
+      interviewPlan: '', assignedTa: '',
       description: '', responsibilities: '', qualifications: '',
       requiredSkills: [], preferredSkills: [], benefits: [],
     };
@@ -36,6 +36,7 @@ function formFromJob(job) {
     // Same reasoning as company: a job from before created_by was recorded
     // shows blank here rather than quietly staying "unknown" forever.
     createdBy: job.createdBy || '',
+    assignedTa: job.assignedTa || '',
     experience: job.experience || '', deadline: job.deadline || '',
     applicationLimit: job.applicationLimit != null ? String(job.applicationLimit) : '',
     interviewPlan: (job.interviewPlan || []).join(', '),
@@ -46,12 +47,13 @@ function formFromJob(job) {
   };
 }
 
-export default function CreateJobDrawer({ open, onClose, onCreate, job = null, canSetPostedBy = false }) {
+export default function CreateJobDrawer({ open, onClose, onCreate, job = null, canSetPostedBy = false, canAssignTa = false }) {
   const isEdit = !!job;
   const showPostedBy = isEdit && canSetPostedBy;
   const [f, setF] = useState(() => formFromJob(job));
   const [errors, setErrors] = useState({});
   const [staff, setStaff] = useState([]);
+  const [tas, setTas] = useState([]);
   const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
 
   // Re-seed the form whenever a different job is opened for editing (or the
@@ -72,6 +74,15 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null, c
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, showPostedBy]);
+
+  // Assigned TA — admin tier only (see CreateJobDrawer's canAssignTa prop,
+  // passed by TAJobsPage/TAJobDetailPage), shown on both create and edit.
+  useEffect(() => {
+    if (open && canAssignTa) {
+      listTAs().then(setTas).catch(() => setTas([]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, canAssignTa]);
 
   const submit = () => {
     const e = {};
@@ -102,6 +113,9 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null, c
       // Omitted entirely (not even as null) when the field isn't shown, so
       // a plain TA's edit never touches attribution — see api/jobs.js.
       ...(showPostedBy ? { createdBy: f.createdBy } : {}),
+      // Same reasoning — omitted when hidden, so a plain TA's own edit of
+      // their assigned job never touches the assignment itself.
+      ...(canAssignTa ? { assignedTa: f.assignedTa || null } : {}),
       department: f.department,
       location: f.location.trim(),
       workMode: f.workMode,
@@ -148,6 +162,16 @@ export default function CreateJobDrawer({ open, onClose, onCreate, job = null, c
               onChange={(e) => set({ createdBy: e.target.value })}
               options={staff.map((s) => ({ value: s.id, label: s.full_name || s.email }))}
               placeholder="Select who posted this…"
+            />
+          </Field>
+        )}
+        {canAssignTa && (
+          <Field label="Assigned TA" hint="Who this job belongs to — only they (and TA Head/Super Admin) can see and work it.">
+            <Select
+              value={f.assignedTa}
+              onChange={(e) => set({ assignedTa: e.target.value })}
+              options={tas.map((t) => ({ value: t.id, label: t.full_name || t.email }))}
+              placeholder="Unassigned"
             />
           </Field>
         )}

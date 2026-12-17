@@ -173,8 +173,10 @@ export default function TAJobDetailPage() {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { getJob, updateJob, deleteJob, role } = useApp();
-  // Any TA role can edit a posting (matches the DB's jobs_update_ta policy);
-  // deleting stays admin-tier only (jobs_manage_admin_tier).
+  // A plain TA only ever gets here for a job assigned to them (RLS
+  // jobs_select_ta_assigned_only already hides any other job), and can only
+  // edit that same assigned job (jobs_update_ta); admin tier can edit any
+  // job. Deleting stays admin-tier only (jobs_manage_admin_tier).
   const canEditJobs = role === 'ta' || role === 'admin' || role === 'admin_ta';
   const canManageJobs = role === 'admin' || role === 'admin_ta';
   const { configured } = useAuth();
@@ -237,7 +239,7 @@ export default function TAJobDetailPage() {
     <>
       <TAHeader
         title={job.title}
-        subtitle={`${job.code ? `${job.code} · ` : ''}${job.company ? `${job.company} · ` : ''}${job.department} · ${job.location} · ${job.employmentType} · ${job.workMode} · posted ${formatDate(job.createdAt)}${job.postedBy ? ` by ${job.postedBy}` : ''} · apply by ${formatDate(job.deadline)}`}
+        subtitle={`${job.code ? `${job.code} · ` : ''}${job.company ? `${job.company} · ` : ''}${job.department} · ${job.location} · ${job.employmentType} · ${job.workMode} · posted ${formatDate(job.createdAt)}${job.postedBy ? ` by ${job.postedBy}` : ''} · apply by ${formatDate(job.deadline)}${canManageJobs ? ` · assigned to ${job.assignedToName || 'nobody yet'}` : ''}`}
         backTo="/ta/jobs"
         backLabel="Jobs"
       />
@@ -413,6 +415,7 @@ export default function TAJobDetailPage() {
         <CreateJobDrawer
           open={editing}
           job={job}
+          canAssignTa={canManageJobs}
           onClose={() => setEditing(false)}
           onCreate={async (payload) => {
             try {

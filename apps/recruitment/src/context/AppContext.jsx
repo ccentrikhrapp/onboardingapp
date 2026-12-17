@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi } from '../api/jobs.js';
+import { listAllJobs, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, logJobAssignment } from '../api/jobs.js';
 import { jobFromDb } from '../api/mappers.js';
 
 /**
@@ -35,20 +35,40 @@ export function AppProvider({ children }) {
 
   const createJob = useCallback(
     async (payload) => {
-      const row = await createJobApi(payload);
+      // A plain TA creating a job may only assign it to null or themself
+      // (RLS jobs_insert_ta) — default to themself so they don't lose
+      // visibility of a job they just made the moment jobs_select_ta_
+      // assigned_only applies. Admin tier either sets this explicitly via
+      // the Assigned TA field or leaves it genuinely unassigned.
+      const withDefaultAssignment =
+        auth.role === 'ta' && payload.assignedTa === undefined
+          ? { ...payload, assignedTa: auth.profile?.id || null }
+          : payload;
+      const row = await createJobApi(withDefaultAssignment);
       const job = jobFromDb(row);
       setLiveJobs((prev) => [job, ...(prev || [])]);
       return job;
     },
-    []
+    [auth.role, auth.profile]
   );
 
   const updateJob = useCallback(async (id, payload) => {
+    const previous = (liveJobs || []).find((j) => j.id === id);
     const row = await updateJobApi(id, payload);
     const job = jobFromDb(row);
     setLiveJobs((prev) => (prev || []).map((j) => (j.id === id ? job : j)));
+    // Only when the Assigned TA field was actually part of this edit (admin
+    // tier only — see CreateJobDrawer) and it really changed value.
+    if (payload.assignedTa !== undefined && previous && previous.assignedTa !== job.assignedTa) {
+      logJobAssignment(id, {
+        actorProfileId: auth.profile?.id,
+        actorLabel: auth.profile?.full_name || null,
+        previousTaName: previous.assignedToName || null,
+        newTaName: job.assignedToName || null,
+      }).catch(() => { /* activity logging is best-effort, never blocks the save */ });
+    }
     return job;
-  }, []);
+  }, [liveJobs, auth.profile]);
 
   const deleteJob = useCallback(async (id) => {
     await deleteJobApi(id);

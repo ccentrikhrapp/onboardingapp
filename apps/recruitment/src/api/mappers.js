@@ -31,6 +31,8 @@ export function jobFromDb(row) {
     // alone, so an admin can assign one by hand (see CreateJobDrawer).
     createdBy: row.created_by || null,
     postedBy: row.creator?.full_name || null,
+    assignedTa: row.assigned_ta || null,
+    assignedToName: row.assignee?.full_name || row.assignee?.email || null,
   };
 }
 
