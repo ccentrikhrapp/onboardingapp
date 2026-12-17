@@ -10,21 +10,24 @@ function homeForRole(role) {
   return ROLE_META[role]?.home || '/hr';
 }
 
-// The ARISE brand cover — same five-step acronym breakdown on every
-// sign-in screen (HR, TA, candidate) so the portals read as one product.
+// HR's own journey — where HR's mandate actually starts and ends (pre-offer
+// verification onward; see docs/requirements/02-two-application-architecture.md),
+// not TA's apply-to-select steps. Same icon-row pattern as the recruitment
+// app's TA sign-in (TALoginPage.jsx's JOURNEY) so the portals read as one
+// product, with HR-accurate labels instead of invented ones.
 const JOURNEY = [
-  { label: 'A — Apply', icon: 'FileText', desc: 'Submit an application', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'R — Review', icon: 'FileCheck2', desc: 'Screen the candidate', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'I — Interview', icon: 'UserCheck', desc: 'Meet the team', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'S — Select', icon: 'CheckCircle2', desc: 'Make the offer', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'E — Employ', icon: 'UserRoundCheck', desc: 'Welcome aboard', c: '#60a5fa', c2: '#2563eb' },
+  { label: 'Verify', icon: 'FileCheck2' },
+  { label: 'Joining', icon: 'ClipboardCheck' },
+  { label: 'Onboard', icon: 'ListChecks' },
+  { label: 'Employee', icon: 'UserRoundCheck' },
 ];
 
-/* Ccentrik HR's own sign-in — same two-pane hero shell and same blue brand
-   identity as the recruitment app's candidate/TA sign-in (per explicit
-   request), with HR's own copy and journey. HR staff get a password form
-   too (for accounts an admin has provisioned), on top of Google — same
-   pattern as the recruitment app's TA login. */
+/* Ccentrik HR's own sign-in — ported structure from the recruitment app's
+   TA sign-in (TALoginPage.jsx + recruiter-auth.css's .rsx-* classes, now
+   apps/hr/src/components/auth/AuthHeroLayout.jsx + styles/auth.css's
+   .wsauth-* classes), with HR's own copy and journey. HR staff get a
+   password form too (for accounts an admin has provisioned), on top of
+   Google — same pattern as the recruitment app's TA login. */
 export default function LoginPage() {
   const { configured, role, loading: authLoading, signOut, signInWithPassword, requestPasswordReset } = useAuth();
   const { error: googleError, signing, trigger } = useGoogleSignIn('/');
@@ -108,10 +111,8 @@ export default function LoginPage() {
 
   return (
     <AuthHeroLayout
-      floatIn={{ icon: 'ArrowRightLeft', label: 'Candidate handed over' }}
-      floatOut={{ icon: 'UserRoundCheck', label: 'Employee onboarded!' }}
-      title={<>Bring every new hire<br /><span>smoothly on board.</span></>}
-      subtitle="Elevating Talent. Empowering Recruitment."
+      title="From Offer to Employee."
+      subtitle="Verify documents, manage joining formalities, and onboard every new hire — all in one place."
       journey={JOURNEY}
       tags="ARISE HR"
       panelTitle="HR sign-in"

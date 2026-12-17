@@ -6,29 +6,40 @@
    ============================================================ */
 
 :root {
-  --hr-bg: #f7f8fa;
-  --hr-surface: #ffffff;
-  --hr-line: #ecedf1;
-  --hr-line-soft: #f1f2f5;
-  --hr-text: #161a23;
-  --hr-text-soft: #6b7280;
-  --hr-text-mute: #99a0ac;
-  --hr-blue: #3b6ef5;
-  --hr-blue-ink: #2a53c8;
-  --hr-blue-wash: #eef3ff;
-  --hr-radius: 14px;
-  --hr-radius-sm: 10px;
-  --hr-shadow: 0 1px 2px rgba(20, 28, 51, 0.04), 0 8px 22px -12px rgba(20, 28, 51, 0.10);
-  --hr-shadow-hover: 0 2px 6px rgba(20, 28, 51, 0.06), 0 14px 30px -14px rgba(20, 28, 51, 0.16);
+  /* Values ported verbatim from apps/recruitment/src/styles/ta.css — the TA
+     Portal is the single source of truth for this design system. Keep these
+     in sync by hand (the two apps share no runtime code, per
+     docs/requirements/02-two-application-architecture.md), not by eye. */
+  --hr-bg: #F7F5F2;
+  --hr-surface: #FFFFFF;
+  --hr-surface-soft: #F2F0EC;
+  --hr-line: #E7E3DC;
+  --hr-line-soft: #EFECE6;
+  --hr-text: #1A1A1A;
+  --hr-text-soft: #716C64;
+  --hr-text-mute: #948F86;
+  --hr-blue: #4267C7;
+  --hr-blue-ink: #33509C;
+  --hr-blue-wash: #E7EEF9;
+  --hr-coral: #E8603C;
+  --hr-coral-dark: #D1502E;
+  --hr-coral-wash: #FBE1D7;
+  --hr-coral-ink: #C84F2F;
+  --hr-ink: #1A1A1A;
+  --hr-ink-hover: #2A2A2A;
+  --hr-radius: 20px;
+  --hr-radius-sm: 12px;
+  --hr-shadow: 0 4px 20px rgba(40, 35, 25, 0.05);
+  --hr-shadow-hover: 0 8px 24px rgba(40, 35, 25, 0.09);
   --hr-sidebar-w: 222px;
 
-  --tag-blue-bg: #eaf1ff;      --tag-blue-fg: #2a53c8;
-  --tag-violet-bg: #f0ecfe;    --tag-violet-fg: #6b46d9;
-  --tag-amber-bg: #fdf0e1;     --tag-amber-fg: #ad5f13;
-  --tag-teal-bg: #e5f6f2;      --tag-teal-fg: #0f7c68;
-  --tag-green-bg: #e7f6ec;     --tag-green-fg: #1f8a45;
-  --tag-red-bg: #fdecec;       --tag-red-fg: #c0392f;
-  --tag-grey-bg: #f0f1f4;      --tag-grey-fg: #5a6072;
+  --tag-blue-bg: #E7EEF9;      --tag-blue-fg: #33509C;
+  --tag-violet-bg: #EBE4F6;    --tag-violet-fg: #6B4FA0;
+  --tag-amber-bg: #FCEDC9;     --tag-amber-fg: #8C690F;
+  --tag-teal-bg: #DFF0E6;      --tag-teal-fg: #247756;
+  --tag-green-bg: #DFF0E6;     --tag-green-fg: #247756;
+  --tag-red-bg: #FBE1D7;       --tag-red-fg: #C84F2F;
+  --tag-grey-bg: #EFECE6;      --tag-grey-fg: #716C64;
 
   --viz-blue: #2a78d6;
   --viz-orange: #eb6834;
@@ -36,30 +47,82 @@
   --viz-magenta: #e87ba4;
 }
 
+/* Sora for every heading/title — Inter stays the body-copy font, mirroring
+   the TA Portal's two-font system (ta.css lines 96-104). */
+.hr-shell h1, .hr-shell h2, .hr-shell h3,
+.hr-surface-page h1, .hr-surface-page h2, .hr-surface-page h3,
+.hr-page__title, .hr-topbar__title, .hr-card__title,
+.hr-modal__title, .hr-cell-cand__name {
+  font-family: 'Sora', 'Inter', sans-serif; letter-spacing: -0.01em;
+}
+
 /* `.hr-surface-page` = a plain premium page canvas (used outside the app shell). */
 .hr-surface-page { background: var(--hr-bg); color: var(--hr-text); font-size: 13px; }
 .hr-surface-page h1, .hr-surface-page h2, .hr-surface-page h3 { letter-spacing: -0.02em; }
 
-/* Grid, not flex-plus-fixed-plus-margin: the sidebar column's width is a
-   real, explicit track that .hr-main can never overlap or overflow past,
-   by construction — not by two separate rules (a fixed width and a matching
-   margin) happening to agree. See git history for why the old flex/fixed/
-   margin combo could silently drift out of sync (position:fixed removes an
-   element from flex layout entirely, so .hr-main's flex:1 was computing
-   against the full shell width, not "shell width minus sidebar" — only a
-   margin was compensating for *position*, never for *width*). */
+/* Ported from apps/recruitment's `.ta-shell--topnav`: a plain top-to-bottom
+   column (fixed top nav, then the scrollable main column) — no more sidebar
+   grid track, so pages take the full available width. */
 .hr-shell {
-  display: grid;
-  grid-template-columns: var(--hr-sidebar-w) minmax(0, 1fr);
-  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   width: 100%;
-  overflow: hidden;
-  transition: grid-template-columns 0.2s ease;
   background: var(--hr-bg);
   color: var(--hr-text);
   font-size: 13px;
 }
 .hr-shell h1, .hr-shell h2, .hr-shell h3 { letter-spacing: -0.02em; }
+
+/* ---------- Top navbar (ported from TA's TATopNav3/.ta-topnav3) ----------
+   Flat, edge-to-edge sticky header — replaces the sidebar entirely. */
+.hr-topnav3 {
+  display: flex; align-items: center; gap: 24px;
+  padding: 12px 28px;
+  background: var(--hr-surface);
+  border: 0;
+  border-bottom: 1px solid var(--hr-line);
+  box-shadow: 0 2px 10px -6px rgba(23, 23, 23, 0.1);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 41;
+}
+/* Fixed takes the navbar out of flow — give .hr-main its real rendered
+   height back (logo/pills/icon buttons ~36px + 12px padding top & bottom +
+   1px border = 65px), same approach TA's `.ta-shell--topnav .ta-main` uses. */
+.hr-shell--topnav .hr-main { margin-top: 65px; height: calc(100vh - 65px); }
+.hr-topnav3__logo { height: 30px; width: auto; display: block; flex-shrink: 0; }
+.hr-topnav3__pills { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
+.hr-topnav3__pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: var(--hr-ink); white-space: nowrap;
+  text-decoration: none; transition: background 0.15s ease, color 0.15s ease;
+}
+.hr-topnav3__pill:hover { background: var(--hr-surface-soft); }
+.hr-topnav3__pill.active { background: var(--hr-blue); color: #fff; font-weight: 700; box-shadow: 0 4px 12px -3px rgba(66, 103, 199, 0.5); }
+.hr-topnav3__pill-count {
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--tag-amber-bg); color: var(--tag-amber-fg);
+  font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.hr-topnav3__pill.active .hr-topnav3__pill-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.hr-topnav3__tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.hr-topnav3 .hr-iconbtn { border: 1px solid var(--hr-line); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text-soft); width: 36px; height: 36px; }
+.hr-topnav3 .hr-iconbtn:hover { background: var(--hr-surface-soft); }
+.hr-topnav3__iconbtn {
+  width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--hr-surface); border: 1px solid var(--hr-line); color: var(--hr-ink);
+  cursor: pointer; text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.hr-topnav3__iconbtn:hover { border-color: var(--hr-blue); background: var(--hr-blue-wash); color: var(--hr-blue-ink); }
+.hr-topnav3__searchbar {
+  flex: 1; display: flex; align-items: center; gap: 10px;
+  padding: 0 16px; height: 40px; border-radius: 999px;
+  background: var(--hr-surface-soft); border: 1px solid var(--hr-blue);
+  color: var(--hr-text-mute);
+}
+.hr-topnav3__searchbar input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13.5px; color: var(--hr-text); }
 
 /* ---------- Sidebar ---------- */
 /* overflow-y:auto here would force overflow-x to compute as `auto` too (per
@@ -233,9 +296,8 @@
 
 /* ---------- Main column ---------- */
 .hr-main {
-  grid-column: 2;
-  min-width: 0; /* lets the column actually shrink to its track instead of overflowing it */
-  height: 100vh;
+  min-width: 0;
+  flex: 1;
   display: flex; flex-direction: column;
   overflow: hidden;
 }
@@ -253,11 +315,12 @@
 }
 
 .hr-topbar {
-  min-height: 52px; flex-shrink: 0;
+  min-height: 56px; flex-shrink: 0;
   display: flex; align-items: center; gap: 12px;
-  padding: 8px 24px;
-  background: rgba(247, 248, 250, 0.9);
+  padding: 10px 28px;
+  background: rgba(250, 248, 244, 0.92);
   backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--hr-line);
   position: sticky; top: 0; z-index: 30;
 }
 .hr-topbar__head { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
@@ -326,7 +389,7 @@
 .app-footer__mark { width: 22px; height: auto; display: block; }
 .app-footer__note { position: absolute; right: 16px; font-size: 11.5px; font-weight: 400; color: var(--hr-text-mute); }
 .app-footer__brand { font-size: 14px; font-weight: 400; color: var(--hr-text-soft); }
-.hr-page__title { font-size: 20px; font-weight: 700; }
+.hr-page__title { font-size: 28px; font-weight: 700; color: var(--hr-ink); letter-spacing: -0.3px; }
 .hr-page__sub { font-size: 12.5px; color: var(--hr-text-soft); margin-top: 3px; }
 .hr-page__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
 
@@ -334,33 +397,25 @@
 .hr-btn {
   position: relative; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 8px 14px; border-radius: 10px; border: 1px solid transparent;
-  font-size: 12.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
-  transition: background-position 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s, border-color 0.15s, transform 0.08s;
+  min-height: 36px;
+  padding: 8px 15px; border-radius: 9px; border: 1px solid transparent;
+  font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, transform 0.08s ease;
 }
 .hr-btn:active { transform: translateY(1px); }
-/* a gradient that slides across the button on hover / click */
-.hr-btn--primary {
-  color: #fff;
-  background-image: linear-gradient(115deg, var(--hr-blue) 0%, #6b9bff 26%, var(--hr-blue) 52%, var(--hr-blue-ink) 100%);
-  background-size: 260% 100%; background-position: 100% 0;
-}
-.hr-btn--primary:hover { background-position: 40% 0; box-shadow: 0 8px 18px -7px rgba(59, 110, 245, 0.6); }
-.hr-btn--primary:active { background-position: 0 0; }
+/* Ported from TA's .ta-btn--primary: a flat charcoal primary button, not a
+   blue gradient — this is a deliberate TA design signature (ta.css:392). */
+.hr-btn--primary { color: #fff; background: var(--hr-ink); }
+.hr-btn--primary:hover { background: var(--hr-ink-hover); transform: translateY(-1px); box-shadow: 0 4px 12px -4px rgba(23, 23, 23, 0.3); }
+.hr-btn--primary:active { transform: translateY(0); }
 .hr-btn--ghost {
-  color: var(--hr-text); border-color: var(--hr-line);
-  background-image: linear-gradient(115deg, var(--hr-surface) 0%, var(--hr-blue-wash) 30%, var(--hr-surface) 55%, var(--hr-surface) 100%);
-  background-size: 260% 100%; background-position: 100% 0;
+  color: var(--hr-text); border-color: var(--hr-line); background: var(--hr-surface);
 }
-.hr-btn--ghost:hover { border-color: #dbe4fb; background-position: 45% 0; }
-.hr-btn--ghost:active { background-position: 0 0; }
+.hr-btn--ghost:hover { background: var(--hr-surface-soft); }
 .hr-btn--danger {
-  color: #fff;
-  background-image: linear-gradient(115deg, var(--tag-red-fg) 0%, #e0655a 26%, var(--tag-red-fg) 52%, #a5291f 100%);
-  background-size: 260% 100%; background-position: 100% 0;
+  color: var(--tag-red-fg); background: var(--tag-red-bg);
 }
-.hr-btn--danger:hover { background-position: 40% 0; box-shadow: 0 8px 18px -7px rgba(192, 57, 47, 0.5); }
-.hr-btn--danger:active { background-position: 0 0; }
+.hr-btn--danger:hover { background: #FADCE8; }
 
 /* ---------- Cards ---------- */
 .hr-card {
@@ -370,6 +425,18 @@
 }
 .hr-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 16px 0; }
 .hr-card__title { font-size: 14.5px; font-weight: 600; }
+
+/* "Needs attention" treatment — ported from TA's `.ta-needs-attention__head`
+   (navy gradient header). Applied via Card's `className` prop to whichever
+   card is HR's closest analog to TA's dedicated Needs-Attention card. */
+.hr-card--attention { overflow: hidden; }
+.hr-card--attention > .hr-card__head {
+  padding: 14px 16px; margin: 0 0 2px; border-radius: var(--hr-radius) var(--hr-radius) 0 0;
+  background: linear-gradient(120deg, #173B70, #102A50);
+}
+.hr-card--attention > .hr-card__head .hr-card__title { color: #fff; }
+.hr-card--attention > .hr-card__head .hr-link,
+.hr-card--attention > .hr-card__head .hr-cell-sub { color: #DCE6F3; }
 
 /* numbered workflow-step heading */
 .hr-step { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
@@ -564,64 +631,109 @@
 @media (min-width: 900px) {
   .hr-kpi-row { grid-template-columns: repeat(var(--kpi-count, 4), minmax(0, 1fr)); }
 }
+/* Glassmorphism gradient tiles — ported verbatim from TA's `.ta-kpi`
+   (apps/recruitment/src/styles/ta.css lines 936-1030). `violet` extends
+   TA's 4-tone set (blue/green/maroon/orange) using TA's own lavender
+   pastel ink/base pair, to cover HR's 5th KPI without an off-system color. */
+.hr-kpi--blue   { --kpi-a: #1E63E8; --kpi-b: #0C3C9E; --kpi-glow: 30, 99, 232; }
+.hr-kpi--green  { --kpi-a: #0DB787; --kpi-b: #086B4E; --kpi-glow: 13, 183, 135; }
+.hr-kpi--maroon { --kpi-a: #8A2E42; --kpi-b: #4F1726; --kpi-glow: 138, 46, 66; }
+.hr-kpi--orange { --kpi-a: #F08A1E; --kpi-b: #C25A05; --kpi-glow: 240, 138, 30; }
+.hr-kpi--violet { --kpi-a: #8C72C9; --kpi-b: #6B4FA0; --kpi-glow: 140, 114, 201; }
+
 .hr-kpi {
-  --k: var(--k-fg, var(--hr-blue));
   position: relative; overflow: hidden;
   min-width: 0; box-sizing: border-box;
-  background-color: #fff;
-  background-image:
-    linear-gradient(115deg, transparent 0%, color-mix(in srgb, var(--k) 16%, #fff) 30%, transparent 56%, transparent 100%),
-    linear-gradient(180deg, color-mix(in srgb, var(--k) 5%, #fff), var(--hr-surface) 55%);
-  background-size: 260% 100%, 100% 100%;
-  background-position: 100% 0, 0 0;
-  background-repeat: no-repeat;
-  border: 1px solid var(--hr-line);
-  border-radius: var(--hr-radius); box-shadow: var(--hr-shadow), inset 4px 0 0 var(--k);
-  padding: 15px 16px 14px; display: flex; flex-direction: column;
-  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease,
-              background-position 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(135deg, var(--kpi-a), var(--kpi-b));
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--hr-radius);
+  padding: 22px 22px 24px;
+  min-height: 118px;
+  display: flex; flex-direction: column; gap: 6px;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.18),
+    0 22px 48px rgba(var(--kpi-glow), 0.45),
+    0 0 26px rgba(var(--kpi-glow), 0.3);
+  transition: box-shadow 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
 }
-.hr-kpi:hover {
-  box-shadow: var(--hr-shadow-hover), inset 4px 0 0 var(--k);
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--k) 40%, var(--hr-line));
-  background-position: 30% 0, 0 0;
+/* Decorative corner dot-grid — purely ornamental, fades toward the center. */
+.hr-kpi::before {
+  content: ''; position: absolute; top: -10px; right: -10px; width: 110px; height: 110px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1.6px, transparent 1.6px);
+  background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, #000 55%, transparent 80%);
+          mask-image: radial-gradient(circle at 100% 0%, #000 0%, #000 55%, transparent 80%);
+  pointer-events: none;
 }
+.hr-kpi::after {
+  content: ''; position: absolute; bottom: -34px; right: 14px; width: 90px; height: 90px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.hr-kpi--blue::after { bottom: -40px; right: -20px; width: 110px; height: 110px; }
+.hr-kpi--green::after { bottom: -30px; left: 30%; right: auto; width: 80px; height: 80px; }
+/* Maroon (urgent/needs-attention) swaps the circle for two overlapping
+   translucent hexagons, rendered by KpiCard.jsx only for this tone. */
+.hr-kpi--maroon::after { content: none; }
+.hr-kpi__hex {
+  position: absolute; width: 56px; height: 56px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  pointer-events: none;
+}
+.hr-kpi__hex--a { bottom: 10px; right: 46px; }
+.hr-kpi__hex--b { bottom: -14px; right: 10px; width: 44px; height: 44px; }
+
+.hr-kpi__sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130px 70px at 15% -10%, rgba(255, 255, 255, 0.14), transparent 70%);
+}
+
+.hr-kpi--link { text-align: left; font: inherit; cursor: pointer; }
+.hr-kpi--link:hover {
+  transform: translateY(-8px) scale(1.03);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.2),
+    0 24px 56px rgba(var(--kpi-glow), 0.5),
+    0 0 36px rgba(var(--kpi-glow), 0.5);
+}
+.hr-kpi--link:active { transform: translateY(-3px) scale(0.98); transition-duration: 0.12s; }
+.hr-kpi--link:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 0 24px rgba(var(--kpi-glow), 0.35);
+}
+
 .hr-kpi:hover .hr-kpi__icon { transform: scale(1.08) rotate(-4deg); }
 .hr-kpi__icon { transition: transform 0.2s ease; }
-.hr-kpi--link { text-align: left; font: inherit; cursor: pointer; }
-.hr-kpi--link:active { transform: translateY(-1px); background-position: 0 0, 0 0; }
-.hr-kpi--link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--hr-blue-wash); }
-.hr-kpi__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.hr-kpi__label { font-size: 13px; font-weight: 700; color: #0c0e13; letter-spacing: -0.01em; }
+.hr-kpi__head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.hr-kpi__label { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
 .hr-kpi__icon {
+  position: relative; z-index: 1;
   width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: var(--k-fg, var(--hr-blue)); color: #fff;
-  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--k-fg) 55%, transparent);
+  background: rgba(255, 255, 255, 0.16); color: #fff;
 }
-.hr-kpi__value { font-size: 28px; font-weight: 800; color: #0c0e13; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.hr-kpi__bar { display: flex; align-items: center; gap: 10px; margin-top: 13px; }
+.hr-kpi__value { position: relative; z-index: 1; font-size: 34px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.hr-kpi__bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-top: 13px; }
 .hr-kpi__bar-track {
   flex: 1; height: 8px; border-radius: 999px; overflow: hidden;
-  background: color-mix(in srgb, var(--k-fg) 16%, transparent);
+  background: rgba(255, 255, 255, 0.22);
 }
 .hr-kpi__bar-fill {
   display: block; height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--k-fg) 78%, #fff), var(--k-fg));
+  background: rgba(255, 255, 255, 0.92);
   transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.hr-kpi__bar-pct { font-size: 11.5px; font-weight: 700; color: var(--k-fg); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.hr-kpi__hint { font-size: 11.5px; color: var(--hr-text-mute); margin-top: 8px; }
-.hr-kpi__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.hr-kpi__footstack { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.hr-kpi__subnote { font-size: 11px; color: var(--hr-text-mute); }
-.hr-trend { font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; min-width: 0; white-space: nowrap; }
-.hr-trend__mute { color: var(--hr-text-mute); font-weight: 500; }
-.hr-trend--up { color: #1f8a45; }
-.hr-trend--down { color: #c0392f; }
-.hr-trend--flat { color: var(--hr-text-mute); }
-.hr-kpi__spark { width: 78px; height: 24px; flex-shrink: 0; }
+.hr-kpi__bar-pct { font-size: 11.5px; font-weight: 700; color: rgba(255, 255, 255, 0.92); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.hr-kpi__foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.hr-kpi__subnote { font-size: 12.5px; color: rgba(255, 255, 255, 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .hr-kpi { transition: none; }
+  .hr-kpi--link:hover, .hr-kpi--link:active { transform: none; }
+}
 
 /* ---------- Stat bar (compact KPI strip) ---------- */
 .hr-statbar {
@@ -713,7 +825,7 @@
   background: linear-gradient(90deg, #7d74e8, #4f46b8);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s;
 }
-.hr-lcf__row.is-attn .hr-lcf__bar { background: linear-gradient(90deg, #f2ab4b, #d9800c); }
+.hr-lcf__row.is-attn .hr-lcf__bar { background: var(--tag-amber-fg); }
 .hr-lcf__row:hover .hr-lcf__bar { filter: brightness(1.07); }
 .hr-lcf__pct { position: relative; z-index: 1; }
 
@@ -969,34 +1081,44 @@
   background: var(--hr-surface); border: 1px solid var(--hr-line);
   border-radius: var(--hr-radius); box-shadow: var(--hr-shadow); overflow: hidden;
 }
-.hr-table-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.hr-table-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
 .hr-table-scroll { overflow-x: auto; }
-.hr-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 12.5px; }
+.hr-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; }
+/* Headers: one solid light color + Sora, deliberately NOT the same palette
+   as the body below, so the two rows read as distinct layers (label vs.
+   data) instead of blending together — ported verbatim from TA's .ta-table. */
 .hr-table th {
-  text-align: left; padding: 8px 16px; white-space: nowrap;
-  font-size: 11px; font-weight: 700; color: #0c0e13; text-transform: uppercase; letter-spacing: 0.03em;
-  border-bottom: 1px solid var(--hr-line);
+  text-align: left; padding: 14px 20px; white-space: nowrap;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.01em;
+  color: var(--hr-ink); background: var(--hr-surface-soft);
+  border-bottom: 2px solid var(--hr-line);
 }
 .hr-table th.sortable { cursor: pointer; user-select: none; }
-.hr-table th.sortable:hover { color: var(--hr-blue); }
-.hr-table td { padding: 6px 16px; border-bottom: 1px solid var(--hr-line-soft); vertical-align: middle; line-height: 1.3; }
+.hr-table th.sortable:hover { color: var(--hr-coral-ink); }
+.hr-table td { padding: 9px 20px; border-bottom: 1px solid var(--hr-line-soft); vertical-align: middle; line-height: 1.3; height: 48px; box-sizing: border-box; }
 .hr-table td .hr-tag { padding: 2px 8px; }
 /* row action buttons: borderless + small inside the table so they don't
    bloat the row height (the whole row is clickable anyway) */
 .hr-table .hr-iconbtn {
-  width: 28px; height: 28px; border-radius: 8px;
+  width: 32px; height: 32px; border-radius: 9px;
   border-color: transparent; background: transparent; color: var(--hr-text-mute);
 }
-.hr-table .hr-iconbtn:hover { border-color: transparent; background: var(--hr-bg); color: var(--hr-text); }
+.hr-table .hr-iconbtn:hover { border-color: transparent; background: var(--hr-blue-wash); color: var(--hr-blue-ink); }
 .hr-table .hr-rowactions { opacity: 1; }
 .hr-table tbody tr:last-child td { border-bottom: 0; }
-.hr-table tbody tr { transition: background 0.15s; }
-.hr-table tbody tr:hover { background: #fafbfc; }
+.hr-table tbody tr { transition: background 0.15s, box-shadow 0.15s; box-shadow: inset 3px 0 0 transparent; }
+.hr-table tbody tr:hover { background: var(--hr-blue-wash); box-shadow: inset 3px 0 0 var(--hr-blue); }
 .hr-table tbody tr:hover .hr-rowactions { opacity: 1; }
 
 .hr-cell-cand { display: flex; align-items: center; gap: 11px; }
-.hr-cell-cand__name { font-weight: 600; }
+.hr-cell-cand__name { font-weight: 600; font-size: 14px; color: var(--hr-ink); }
 .hr-cell-cand__sub { font-size: 11.5px; color: var(--hr-text-mute); }
+.hr-table .hr-cell-cand__name { color: var(--hr-blue-ink); font-size: inherit; }
+.hr-table .hr-cell-cand__sub { color: var(--tag-amber-fg); }
+.hr-table .hr-cell-strong { color: var(--tag-teal-fg); }
+.hr-table .hr-cell-sub { color: var(--hr-coral-ink); }
+.hr-table td.hr-cell-mute { color: var(--tag-blue-fg); }
 .hr-cell-strong { font-weight: 600; }
 .hr-cell-sub { font-size: 11.5px; color: var(--hr-text-mute); }
 .hr-cell-mute { color: var(--hr-text-soft); }
@@ -1061,6 +1183,7 @@
 .hr-gridnav {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 9px 14px; border-top: 1px solid var(--hr-line-soft);
+  background: var(--hr-surface); border: 1px solid var(--hr-line); border-radius: var(--hr-radius-sm);
 }
 .hr-gridnav__pos { font-size: 12px; font-weight: 500; color: var(--hr-text-mute); font-variant-numeric: tabular-nums; }
 .hr-gridnav .hr-btn { padding: 6px 12px; }
@@ -1089,9 +1212,9 @@
 }
 
 .hr-input, .hr-textarea {
-  width: 100%; padding: 9px 11px; font: inherit; font-size: 13px;
+  width: 100%; min-height: 42px; padding: 9px 13px; font: inherit; font-size: 14px; box-sizing: border-box;
   color: var(--hr-text); background: var(--hr-surface);
-  border: 1px solid var(--hr-line); border-radius: 10px;
+  border: 1px solid #DED9D1; border-radius: 10px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .hr-input::placeholder, .hr-textarea::placeholder { color: var(--hr-text-mute); }
@@ -1892,44 +2015,16 @@
 }
 
 @media (max-width: 860px) {
-  .hr-shell--collapsed { --hr-sidebar-w: 222px; }
-  .hr-shell--collapsed .hr-brand__text,
-  .hr-shell--collapsed .hr-help__text,
-  .hr-shell--collapsed .hr-usercard__text,
-  .hr-shell--collapsed .hr-nav__label { display: revert; }
-  .hr-shell--collapsed .hr-brand__logo { display: block; }
-  .hr-shell--collapsed .hr-brand__badge { display: none; }
-  .hr-shell--collapsed .hr-nav__link,
-  .hr-shell--collapsed .hr-help,
-  .hr-shell--collapsed .hr-usercard { justify-content: flex-start; gap: 10px; }
-  .hr-collapse-btn { display: none; }
-  /* Below this width the sidebar is an off-canvas drawer, not a grid
-     column — collapse the grid to one track so .hr-main takes the full
-     width, and take the sidebar out of flow to overlay on top of it. */
-  .hr-shell { grid-template-columns: minmax(0, 1fr); }
-  .hr-sidebar {
-    position: fixed; inset: 0 auto 0 0; height: 100vh; width: var(--hr-sidebar-w);
-    transform: translateX(-100%); transition: transform 0.22s ease; box-shadow: var(--hr-shadow-hover);
-  }
-  .hr-sidebar--open { transform: translateX(0); }
-  .hr-menubtn { display: flex; }
-  .hr-page { padding: 12px 14px 88px; }
+  /* Ported from TA's own `.ta-topnav3`/`.ta-topbar` mobile behaviour: the
+     pill list scrolls horizontally (base `.hr-topnav3__pills` rule already
+     sets overflow-x:auto) rather than collapsing into a drawer. */
+  .hr-topnav3 { padding: 10px 14px; gap: 14px; }
+  .hr-page { padding: 12px 14px 24px; }
   .hr-topbar { padding: 8px 14px; gap: 9px; }
   .hr-topbar__title, .hr-topbar__sub { display: none; }
   .hr-topbar .global-search { flex: 1 1 auto; }
   .hr-profile-head { flex-direction: column; align-items: flex-start; }
   .hr-profile-head__actions { justify-content: flex-start; }
-
-  .hr-bottomnav {
-    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
-    background: var(--hr-surface); border-top: 1px solid var(--hr-line);
-    padding: 7px 0 calc(7px + env(safe-area-inset-bottom));
-  }
-  .hr-bottomnav__link {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    font-size: 10.5px; font-weight: 500; color: var(--hr-text-mute);
-  }
-  .hr-bottomnav__link.active { color: var(--hr-blue); }
 }
 
 @media (max-width: 540px) {

@@ -17,7 +17,7 @@ import { statusMeta } from '../../constants/statuses.js';
 import { timeAgo, formatDateTime } from '../../utils/format.js';
 import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/kit/Skeleton.jsx';
 
-const DEPT_COLORS = ['#4b7bf7', '#8b7ff0', '#f6a04a', '#46c98a', '#e5484d', '#f2b705'];
+const DEPT_COLORS = ['var(--tag-blue-fg)', 'var(--tag-violet-fg)', 'var(--tag-amber-fg)', 'var(--tag-green-fg)', 'var(--tag-red-fg)', 'var(--tag-teal-fg)'];
 const ACTIVE_ONBOARDING = new Set(['onboarding_initiated', 'documents_pending', 'documents_submitted', 'verification_in_progress', 'formalities_pending']);
 
 export default function HRDashboard() {
@@ -78,13 +78,13 @@ export default function HRDashboard() {
   const kpis = [
     ...(role === 'admin' && pendingRequests > 0
       ? [{
-          icon: 'Mail', label: 'Account Requests', accent: 'red', value: pendingRequests,
+          icon: 'Mail', label: 'Account Requests', accent: 'maroon', value: pendingRequests,
           note: `organisational account creation request${pendingRequests > 1 ? 's' : ''} waiting on you`,
           onClick: () => navigate('/hr/activity', { state: { type: 'account_requests' } }),
         }]
       : []),
     {
-      icon: 'FileSearch', label: 'Awaiting Document Review', accent: 'amber', value: awaitingReview.length,
+      icon: 'FileSearch', label: 'Awaiting Document Review', accent: 'orange', value: awaitingReview.length,
       meter: { value: awaitingReview.length, max: Math.max(1, verifications.length) },
       note: correctionsOut.length ? `${correctionsOut.length} sent back for correction` : 'pre-offer documents to review',
       onClick: () => navigate('/hr/verification'),
@@ -96,13 +96,13 @@ export default function HRDashboard() {
       onClick: () => navigate('/hr/candidates'),
     },
     {
-      icon: 'CalendarCheck', label: 'Ready for Joining', accent: 'blue', value: readyForJoining.length,
+      icon: 'CalendarCheck', label: 'Ready for Joining', accent: 'green', value: readyForJoining.length,
       meter: { value: readyForJoining.length, max: Math.max(1, cases.length) },
       note: 'onboarding documents cleared',
       onClick: () => navigate('/hr/candidates'),
     },
     {
-      icon: 'UserRoundCheck', label: 'Employees', accent: 'green', value: employees.length,
+      icon: 'UserRoundCheck', label: 'Employees', accent: 'blue', value: employees.length,
       meter: { value: employees.length, max: Math.max(1, cases.length) },
       note: `${joinedThisMonth} joined this month`,
       onClick: () => navigate('/hr/employees'),
@@ -184,6 +184,7 @@ export default function HRDashboard() {
       <div className="hr-bento">
         <Card
           title="Documents awaiting review"
+          className="hr-card--attention"
           action={<button className="hr-link" onClick={() => navigate('/hr/verification')}>View all</button>}
           bodyStyle={{ justifyContent: 'flex-start' }}
         >

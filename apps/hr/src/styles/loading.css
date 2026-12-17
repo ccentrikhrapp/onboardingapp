@@ -5,6 +5,12 @@
   animation: skeleton-shimmer 1.4s ease infinite;
   border-radius: 6px;
 }
+/* Warm-tinted shimmer inside the HR shell, matching TA's
+   `.ta-shell .skeleton` override (ta.css lines 1994-1995). */
+.hr-shell .skeleton, .hr-surface-page .skeleton {
+  background: linear-gradient(90deg, #E9E5DC 25%, #F1EDE3 37%, #E9E5DC 63%);
+  background-size: 400% 100%;
+}
 .skeleton-bar { display: block; height: 14px; width: 70%; }
 .skeleton-block { height: 88px; width: 100%; }
 @keyframes skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }

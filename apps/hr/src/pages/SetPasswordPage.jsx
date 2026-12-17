@@ -99,8 +99,8 @@ export default function SetPasswordPage({ mode }) {
   };
 
   return (
-    <div className="wsauth" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', minHeight: '100vh', boxSizing: 'border-box', overflowX: 'hidden', padding: 24, background: '#f4f5f7' }}>
-      <div className="wsauth__panel" style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 16, padding: 32, boxShadow: '0 8px 30px rgba(15,23,41,.08)' }}>
+    <div className="wsauth" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', minHeight: '100vh', boxSizing: 'border-box', overflowX: 'hidden', padding: 24, background: 'var(--hr-bg)' }}>
+      <div className="wsauth__panel" style={{ width: '100%', maxWidth: 440, background: 'var(--hr-surface)', borderRadius: 'var(--hr-radius)', padding: 32, boxShadow: 'var(--hr-shadow)' }}>
         <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="ARISE" />
 
         {phase === 'loading' && <p className="wsauth__lede">Checking your link…</p>}

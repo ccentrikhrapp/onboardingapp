@@ -98,7 +98,7 @@ export default function OnboardingTasksPage() {
           <button
             key={v} type="button" onClick={() => setFilter(v)}
             className="hr-btn hr-btn--sm"
-            style={{ background: filter === v ? 'var(--hr-accent-wash, #eef2ff)' : undefined, fontWeight: filter === v ? 700 : 500 }}
+            style={{ background: filter === v ? 'var(--hr-blue-wash)' : undefined, fontWeight: filter === v ? 700 : 500 }}
           >
             {label}
           </button>

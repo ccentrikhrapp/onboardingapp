@@ -128,7 +128,7 @@ export default function EmployeeDetailPage() {
       {/* ---------- Employee Overview + readiness summary ---------- */}
       <Card>
         <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', background: 'var(--hr-bg-soft, #f3f4f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <div style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', background: 'var(--hr-surface-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             {photoUrl ? <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon name="UserRound" size={28} />}
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>

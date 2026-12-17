@@ -2,17 +2,19 @@ import Icon from '../common/Icon.jsx';
 import ariseLogo from '../../assets/arise-logo.png';
 
 /**
- * The two-pane sign-in shell — same pattern and quality bar as the
- * recruitment app's candidate/TA sign-in (components/auth/AuthHeroLayout
- * there), ported here in HR's own emerald identity so the two internal
- * portals read as one product family.
+ * The two-pane sign-in shell — ported structure/markup from the recruitment
+ * app's TA sign-in (apps/recruitment/src/pages/TALoginPage.jsx, styled by
+ * recruiter-auth.css's `.rsx-*` classes): a static soft-blue-gradient brand
+ * panel with a plain journey icon row, beside a white form panel. No
+ * animated blobs/floating cards — those were HR-only additions that made
+ * this page a different implementation from TA's instead of the same one
+ * restyled, which is what the ARISE design-system port calls for.
  */
 export default function AuthHeroLayout({
-  floatIn, floatOut, // { icon, label } for the two floating corner cards
   title, // JSX — the big pitch heading
   subtitle,
-  journey, // [{ label, icon, desc, c, c2 }]
-  tags, // small caption under the journey card
+  journey, // [{ label, icon }]
+  tags, // small caption under the journey row
   panelTitle,
   panelLede,
   error,
@@ -28,45 +30,22 @@ export default function AuthHeroLayout({
   return (
     <div className="wsauth">
       <aside className="wsauth__aside">
-        <span className="wsauth__blob wsauth__blob--1" aria-hidden="true" />
-        <span className="wsauth__blob wsauth__blob--2" aria-hidden="true" />
-        <span className="wsauth__blob wsauth__blob--3" aria-hidden="true" />
-
-        <figure className="wsfloat wsfloat--in" aria-hidden="true">
-          <span className="wsfloat__avatar"><Icon name={floatIn.icon} size={17} /></span>
-          <span className="wsfloat__body"><b>{floatIn.label}</b><i /><i /></span>
-        </figure>
-        <figure className="wsfloat wsfloat--out" aria-hidden="true">
-          <span className="wsfloat__avatar"><Icon name={floatOut.icon} size={17} /></span>
-          <span className="wsfloat__body"><b>{floatOut.label}</b></span>
-          <span className="wsfloat__check"><Icon name="Check" size={11} /></span>
-        </figure>
-
-        <img className="wsauth__logo wsauth__logo--lg wsauth__logo--white" src={ariseLogo} alt="ARISE" />
-        <span className="wsauth__logo-sub">by Ccentrik</span>
-
-        <div className="wsauth__pitch">
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
+        <div className="wsauth__asideInner">
+          <img className="wsauth__logo wsauth__logo--lg" src={ariseLogo} alt="ARISE by Ccentrik" />
+          <div className="wsauth__pitch">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+          <div className="wsauth__journey">
+            {journey.map((step) => (
+              <div className="wsauth__step" key={step.label}>
+                <span className="wsauth__stepIcon"><Icon name={step.icon} size={19} /></span>
+                <span className="wsauth__stepLabel">{step.label}</span>
+              </div>
+            ))}
+          </div>
+          {tags && <p className="wsauth__tags">{tags}</p>}
         </div>
-
-        <span className="wsauth__tick" aria-hidden="true" />
-
-        <ol className="wsjourney" aria-hidden="true">
-          <span className="wsjourney__rail"><span className="wsjourney__pulse" /></span>
-          {journey.map((s, i) => (
-            <li className="wsjourney__step" key={s.label} style={{ '--i': i, '--c': s.c, '--c2': s.c2 }}>
-              <span className="wsjourney__node"><Icon name={s.icon} size={19} /></span>
-              <span className="wsjourney__label">{s.label}</span>
-              <span className="wsjourney__desc">{s.desc}</span>
-              {i < journey.length - 1 && (
-                <span className="wsjourney__sep"><Icon name="ChevronRight" size={13} /></span>
-              )}
-            </li>
-          ))}
-        </ol>
-
-        <p className="wsauth__tags" aria-hidden="true">{tags}</p>
       </aside>
 
       <main className="wsauth__main">

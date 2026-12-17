@@ -58,21 +58,21 @@ export default function ConnectGoogleBanner({ needCalendar = false, settingsPath
   };
 
   return (
-    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 20px', background: '#eef4ff', borderBottom: '1px solid #cfe0ff', color: '#1e3a8a', fontSize: 13 }}>
+    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 20px', background: 'var(--hr-blue-wash)', borderBottom: '1px solid var(--hr-blue-wash)', color: 'var(--hr-blue-ink)', fontSize: 13 }}>
       <span style={{ flex: '1 1 320px' }}>
         {needsEmail
           ? <><strong>Set up your email</strong> so interview invitations, offers and other emails are sent from your own address. Add your Gmail App Password once in Settings.</>
           : <><strong>Connect your Google account</strong> so interview Meet links are created on your own calendar. You approve it once.</>}
-        {problem && <span style={{ color: '#b91c1c' }}> {problem}</span>}
+        {problem && <span style={{ color: 'var(--tag-red-fg)' }}> {problem}</span>}
       </span>
       {needsEmail ? (
-        <button type="button" onClick={() => navigate(settingsPath)} style={{ padding: '7px 14px', borderRadius: 8, border: 0, background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Open Settings</button>
+        <button type="button" className="hr-btn hr-btn--primary hr-btn--sm" onClick={() => navigate(settingsPath)}>Open Settings</button>
       ) : (
-        <button type="button" onClick={connect} disabled={busy} style={{ padding: '7px 14px', borderRadius: 8, border: 0, background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+        <button type="button" className="hr-btn hr-btn--primary hr-btn--sm" onClick={connect} disabled={busy}>
           {busy ? 'Opening Google…' : 'Connect Google'}
         </button>
       )}
-      <button type="button" onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 0, color: '#1e3a8a', cursor: 'pointer', fontSize: 13 }}>Later</button>
+      <button type="button" onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 0, color: 'var(--hr-blue-ink)', cursor: 'pointer', fontSize: 13 }}>Later</button>
     </div>
   );
 }
