@@ -54,11 +54,16 @@ function emptyPanelist() {
    a Teams/Google Meet link (see api/interviews.js#generateMeetingLink, a
    thin wrapper over a mock-or-real service layer — never something the TA
    types by hand), In-Person asks for a physical location instead. */
-export default function ScheduleInterviewModal({ open, onClose, roundNumber, plannedRound, onSchedule, busy, candidateEmail }) {
+export default function ScheduleInterviewModal({ open, onClose, roundNumber, plannedRound, onSchedule, busy, candidateEmail, initialDate }) {
   const [name, setName] = useState('');
   const [isHrRound, setIsHrRound] = useState(false);
   const [description, setDescription] = useState('');
-  const [date, setDate] = useState('');
+  // Prefilled when opened from the Interview Calendar's "Schedule Interview"
+  // on a specific day (see ScheduleFromCalendarModal) — this component is
+  // always freshly mounted for that flow, so a lazy initializer is enough;
+  // it isn't reset on reopen anywhere else either (same as every other field
+  // here), so that stays consistent.
+  const [date, setDate] = useState(() => initialDate || '');
   const [time, setTime] = useState('');
   const [duration, setDuration] = useState('45');
   const [meetingType, setMeetingType] = useState('virtual'); // 'virtual' | 'in_person'

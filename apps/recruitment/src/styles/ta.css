@@ -3093,8 +3093,16 @@
 .ta-weekgrid__daycol-head {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px;
   border-bottom: 1px solid var(--ta-line); border-left: 1px solid var(--ta-line-soft);
+  /* Now a <button> (clickable, picks the focused day below the grid — see
+     TAInterviewsPage's selectedDay) — reset so it still looks like the
+     plain header cell it was before. */
+  /* Only top/right reset — border-bottom/border-left above are the actual
+     grid-cell divider lines and must survive this being a <button> now. */
+  appearance: none; border-top: 0; border-right: 0; margin: 0; background: none; font: inherit; width: 100%; cursor: pointer;
 }
 .ta-weekgrid__daycol-head.is-today .ta-cell-strong { color: var(--ta-coral-ink, var(--ta-coral)); }
+.ta-weekgrid__daycol-head.is-selected { background: var(--ta-surface-soft); }
+.ta-weekgrid__daycol-head:hover { background: var(--ta-surface-soft); }
 .ta-weekgrid__hours {
   grid-column: 1; display: grid; grid-template-rows: repeat(9, 56px);
 }

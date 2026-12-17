@@ -5,6 +5,7 @@ import Card from '../../components/ta/Card.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { listInterviewRoundsInRange } from '../../api/interviews.js';
 import { initialsOf } from '../../utils/format.js';
+import ScheduleFromCalendarModal from '../../components/workflow/ScheduleFromCalendarModal.jsx';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GRID_START_HOUR = 9;
@@ -124,6 +125,9 @@ export default function TAInterviewsPage() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [miniMonth, setMiniMonth] = useState(() => startOfMonth(new Date()));
   const [rounds, setRounds] = useState(null); // null = loading
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +148,7 @@ export default function TAInterviewsPage() {
       .then((list) => { if (!cancelled) setRounds(activeTab === 'past' ? [...list].reverse() : list); })
       .catch(() => { if (!cancelled) setRounds([]); });
     return () => { cancelled = true; };
-  }, [activeTab, weekStart]);
+  }, [activeTab, weekStart, refreshKey]);
 
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
 
@@ -159,6 +163,11 @@ export default function TAInterviewsPage() {
   }, [rounds]);
 
   const markedDays = useMemo(() => new Set((rounds || []).map((r) => new Date(r.scheduled_at).toDateString())), [rounds]);
+
+  const selectedDayRounds = useMemo(
+    () => (roundsByDay.get(selectedDay.toDateString()) || []).slice().sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)),
+    [roundsByDay, selectedDay]
+  );
 
   const goToCandidate = (r) => navigate(`/ta/candidates/${r.application_id}`);
 
@@ -192,10 +201,35 @@ export default function TAInterviewsPage() {
               month={miniMonth}
               selected={weekStart}
               markedDays={markedDays}
-              onPick={(d) => { setWeekStart(startOfWeek(d)); setMiniMonth(startOfMonth(d)); }}
+              onPick={(d) => { setWeekStart(startOfWeek(d)); setMiniMonth(startOfMonth(d)); setSelectedDay(d); }}
               onPrevMonth={() => setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
               onNextMonth={() => setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
             />
+
+            <Card
+              title={selectedDay.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+              action={<button type="button" className="ta-btn ta-btn--sm" onClick={() => setScheduleOpen(true)}><Icon name="Plus" size={13} /> Schedule</button>}
+            >
+              {selectedDayRounds.length === 0 ? (
+                <p className="ta-cell-mute">No interviews scheduled for this date.</p>
+              ) : (
+                <div className="ta-stack" style={{ gap: 2 }}>
+                  {selectedDayRounds.map((r) => {
+                    const when = new Date(r.scheduled_at);
+                    return (
+                      <button key={r.id} type="button" className="ta-upcoming-row" onClick={() => goToCandidate(r)}>
+                        <span className="ta-upcoming-row__time">{when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span className="grow" style={{ minWidth: 0 }}>
+                          <span className="ta-cell-strong" style={{ display: 'block' }}>{candidateName(r)}</span>
+                          <span className="ta-cell-sub">{r.name}{r.applications?.jobs?.title ? ` · ${r.applications.jobs.title}` : ''}</span>
+                        </span>
+                        <span className={`ta-tag ta-tag--${r.status === 'cancelled' ? 'red' : toneOf(r)}`}>{r.status}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
           </div>
 
           <Card
@@ -215,10 +249,14 @@ export default function TAInterviewsPage() {
               <div className="ta-weekgrid">
                 <div className="ta-weekgrid__corner" />
                 {weekDays.map((d) => (
-                  <div key={d.toISOString()} className={`ta-weekgrid__daycol-head${sameDay(d, new Date()) ? ' is-today' : ''}`}>
+                  <button
+                    type="button" key={d.toISOString()}
+                    className={`ta-weekgrid__daycol-head${sameDay(d, new Date()) ? ' is-today' : ''}${sameDay(d, selectedDay) ? ' is-selected' : ''}`}
+                    onClick={() => setSelectedDay(d)}
+                  >
                     <span className="ta-cell-sub">{DAY_LABELS[(d.getDay() + 6) % 7]}</span>
                     <span className="ta-cell-strong">{d.getDate()}</span>
-                  </div>
+                  </button>
                 ))}
 
                 <div className="ta-weekgrid__hours">
@@ -281,6 +319,13 @@ export default function TAInterviewsPage() {
           )}
         </Card>
       )}
+
+      <ScheduleFromCalendarModal
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        initialDate={selectedDay.toISOString().slice(0, 10)}
+        onScheduled={() => setRefreshKey((k) => k + 1)}
+      />
     </>
   );
 }
