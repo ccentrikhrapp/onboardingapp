@@ -8,10 +8,12 @@ import Button from '../../components/kit/Button.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { Modal } from '../../components/common/Modal.jsx';
+import HRStageNav from '../../components/navigation/HRStageNav.jsx';
 import {
   listEmployeesWithTasks, listTasksForEmployee, listOnboardingEvents, updateOnboardingTask,
   listSuperAdmins, notifySuperAdmin, notifyAccountsIt, updateEmployeeDetails, uploadEmployeePhoto, getEmployeePhotoUrl,
 } from '../../api/onboardingTasks.js';
+import { getOnboardingCase } from '../../api/onboarding.js';
 import { formatDate, formatDateTime } from '../../utils/format.js';
 import { SkeletonPage } from '../../components/kit/Skeleton.jsx';
 
@@ -68,6 +70,7 @@ export default function EmployeeDetailPage() {
   const [remote, setRemote] = useState({ loading: true, employees: [], tasks: [], events: [], admins: [] });
   const [busy, setBusy] = useState(null);
   const [photoUrl, setPhotoUrl] = useState(null);
+  const [sourceApplicationId, setSourceApplicationId] = useState(null);
 
   const load = () => {
     Promise.all([listEmployeesWithTasks(), listTasksForEmployee(employeeId), listOnboardingEvents(employeeId), listSuperAdmins().catch(() => [])])
@@ -83,6 +86,15 @@ export default function EmployeeDetailPage() {
     else setPhotoUrl(null);
     return () => { cancelled = true; };
   }, [employee?.photo_path]);
+  useEffect(() => {
+    let cancelled = false;
+    if (employee?.onboarding_case_id) {
+      getOnboardingCase(employee.onboarding_case_id)
+        .then((c) => !cancelled && setSourceApplicationId(c?.source_application_id || null))
+        .catch(() => !cancelled && setSourceApplicationId(null));
+    } else setSourceApplicationId(null);
+    return () => { cancelled = true; };
+  }, [employee?.onboarding_case_id]);
 
   const overall = deriveOverallStatus(remote.tasks);
   const missingMandatory = employee ? MANDATORY.filter((col) => !employee[col]) : [];
@@ -124,6 +136,14 @@ export default function EmployeeDetailPage() {
         )}
       </div>
       <HRHeader title={employee.full_name} subtitle={`${employee.employee_code} · ${employee.designation || '—'}${employee.department ? ` · ${employee.department}` : ''}`} />
+
+      <HRStageNav stages={[
+        { key: 'documents', label: 'Pre-Offer Documents', state: 'done', onClick: sourceApplicationId && (() => navigate(`/hr/applications/${sourceApplicationId}`)) },
+        { key: 'onboarding', label: 'Onboarding', state: 'done', onClick: employee.onboarding_case_id && (() => navigate(`/hr/candidates/${employee.onboarding_case_id}`)) },
+        { key: 'joining', label: 'Joining', state: 'done', onClick: employee.onboarding_case_id && (() => navigate(`/hr/candidates/${employee.onboarding_case_id}/joining`)) },
+        { key: 'employee', label: 'Employee', state: 'current' },
+      ]} />
+      <div style={{ height: 14 }} />
 
       {/* ---------- Employee Overview + readiness summary ---------- */}
       <Card>

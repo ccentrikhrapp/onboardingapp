@@ -78,31 +78,31 @@ export default function HRDashboard() {
   const kpis = [
     ...(role === 'admin' && pendingRequests > 0
       ? [{
-          icon: 'Mail', label: 'Account Requests', accent: 'maroon', value: pendingRequests,
+          label: 'Account Requests', accent: 'maroon', value: pendingRequests,
           note: `organisational account creation request${pendingRequests > 1 ? 's' : ''} waiting on you`,
           onClick: () => navigate('/hr/activity', { state: { type: 'account_requests' } }),
         }]
       : []),
     {
-      icon: 'FileSearch', label: 'Awaiting Document Review', accent: 'orange', value: awaitingReview.length,
+      label: 'Awaiting Document Review', accent: 'orange', value: awaitingReview.length,
       meter: { value: awaitingReview.length, max: Math.max(1, verifications.length) },
       note: correctionsOut.length ? `${correctionsOut.length} sent back for correction` : 'pre-offer documents to review',
       onClick: () => navigate('/hr/verification'),
     },
     {
-      icon: 'ClipboardCheck', label: 'Onboarding In Progress', accent: 'violet', value: activeOnboarding.length,
+      label: 'Onboarding In Progress', accent: 'violet', value: activeOnboarding.length,
       meter: { value: activeOnboarding.length, max: Math.max(1, cases.length) },
       note: `${cases.length} case${cases.length === 1 ? '' : 's'} total`,
       onClick: () => navigate('/hr/candidates'),
     },
     {
-      icon: 'CalendarCheck', label: 'Ready for Joining', accent: 'green', value: readyForJoining.length,
+      label: 'Ready for Joining', accent: 'green', value: readyForJoining.length,
       meter: { value: readyForJoining.length, max: Math.max(1, cases.length) },
       note: 'onboarding documents cleared',
       onClick: () => navigate('/hr/candidates'),
     },
     {
-      icon: 'UserRoundCheck', label: 'Employees', accent: 'blue', value: employees.length,
+      label: 'Employees', accent: 'blue', value: employees.length,
       meter: { value: employees.length, max: Math.max(1, cases.length) },
       note: `${joinedThisMonth} joined this month`,
       onClick: () => navigate('/hr/employees'),

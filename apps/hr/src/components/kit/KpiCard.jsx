@@ -1,13 +1,17 @@
-import Icon from '../common/Icon.jsx';
-
-/* One dashboard KPI tile — premium glassmorphism gradient card, ported from
-   the TA Portal's KpiCard (apps/recruitment/src/components/ta/KpiCard.jsx).
+/* One dashboard KPI tile — premium glassmorphism gradient card, ported
+   structurally identical to the TA Portal's KpiCard (sheen + label + value +
+   optional note only — no icon row, no progress-meter row: those added
+   height TA's own tile doesn't carry at its 118px min-height budget).
    `accent` picks one of the ported tone gradients (blue/green/maroon/orange/
    violet — violet extends TA's 4-tone set with TA's own lavender pastel, to
-   cover HR's 5th KPI tone without inventing an off-system color). */
-export default function KpiCard({ icon, label, value, note, meter, accent = 'blue', onClick }) {
+   cover HR's 5th KPI tone without inventing an off-system color).
+   `meter`, if given, is folded into the note line as plain text (e.g.
+   "68% · pre-offer documents to review") rather than a visual bar, so the
+   underlying progress info survives without adding a row TA's tile lacks. */
+export default function KpiCard({ label, value, note, meter, accent = 'blue', onClick }) {
   const Tag = onClick ? 'button' : 'div';
-  const pct = meter ? Math.max(0, Math.min(100, Math.round((meter.value / (meter.max || 1)) * 100))) : 0;
+  const pct = meter ? Math.max(0, Math.min(100, Math.round((meter.value / (meter.max || 1)) * 100))) : null;
+  const fullNote = pct === null ? note : (note ? `${pct}% · ${note}` : `${pct}%`);
 
   return (
     <Tag
@@ -23,21 +27,11 @@ export default function KpiCard({ icon, label, value, note, meter, accent = 'blu
         </>
       )}
 
-      <div className="hr-kpi__head">
-        <span className="hr-kpi__label">{label}</span>
-        <span className="hr-kpi__icon"><Icon name={icon} size={16} /></span>
+      <div className="hr-kpi__content">
+        <div className="hr-kpi__label">{label}</div>
+        <div className="hr-kpi__value">{value}</div>
+        {fullNote && <div className="hr-kpi__note">{fullNote}</div>}
       </div>
-
-      <div className="hr-kpi__value">{value}</div>
-
-      {meter && (
-        <div className="hr-kpi__bar">
-          <span className="hr-kpi__bar-track"><span className="hr-kpi__bar-fill" style={{ width: `${pct}%` }} /></span>
-          <span className="hr-kpi__bar-pct">{pct}%</span>
-        </div>
-      )}
-
-      {note && <div className="hr-kpi__foot"><span className="hr-kpi__subnote">{note}</span></div>}
     </Tag>
   );
 }

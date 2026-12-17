@@ -3,22 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import HRHeader from '../../components/kit/HRHeader.jsx';
 import Card from '../../components/kit/Card.jsx';
 import Tag from '../../components/kit/Tag.jsx';
-import Button from '../../components/kit/Button.jsx';
-import StatBar from '../../components/kit/StatBar.jsx';
-import EmptyState from '../../components/kit/EmptyState.jsx';
+import DataGrid from '../../components/kit/DataGrid.jsx';
+import Toolbar from '../../components/kit/Toolbar.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import { useCollectionView } from '../../hooks/useCollectionView.js';
 import { listVerifications } from '../../api/verification.js';
 
-const STATUS_TONE = {
-  pending: 'grey',
-  under_review: 'amber',
-  approved: 'green',
-  rejected: 'red',
-  reupload_required: 'amber',
-};
-
-/* Group the flat document_verifications rows into one card per candidate
-   application — this is the "Pre-Offer Verification Queue" (docs/requirements/
+/* Group the flat document_verifications rows into one row per candidate
+   application — this is the "Pre-Offer Candidates" queue (docs/requirements/
    03-recruitment-hr-integration.md §10). */
 function groupByApplication(rows) {
   const byApp = new Map();
@@ -39,89 +31,107 @@ function groupByApplication(rows) {
     const approved = g.docs.filter((d) => d.status === 'approved').length;
     const rejected = g.docs.filter((d) => d.status === 'rejected' || d.status === 'reupload_required').length;
     const pending = total - approved - rejected;
-    return { ...g, total, approved, rejected, pending, verified: approved === total };
+    const receivedOn = g.docs.reduce((min, d) => (!min || d.created_at < min ? d.created_at : min), null);
+    return { ...g, total, approved, rejected, pending, verified: approved === total, receivedOn };
   });
+}
+
+const COLUMNS = [
+  { key: 'candidateName', label: 'Candidate', sortable: true },
+  { key: 'jobTitle', label: 'Job Applied', sortable: true },
+  { key: 'receivedOn', label: 'Received On', sortable: true },
+  { key: 'status', label: 'Document Status' },
+  { key: 'actions', label: '' },
+];
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export default function VerificationQueuePage() {
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
+  const [rawRows, setRawRows] = useState(null);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('all'); // 'all' | 'verified' | 'action'
 
   useEffect(() => {
     let cancelled = false;
     listVerifications()
-      .then((data) => !cancelled && setRows(data || []))
-      .catch((e) => !cancelled && setError(e.message || 'Could not load the verification queue.'));
+      .then((data) => !cancelled && setRawRows(data || []))
+      .catch((e) => !cancelled && setError(e.message || 'Could not load the pre-offer candidates.'));
     return () => { cancelled = true; };
   }, []);
 
-  const groups = useMemo(() => groupByApplication(rows || []), [rows]);
-  const toggleFilter = (value) => setFilter((v) => (v === value ? 'all' : value));
-  const visibleGroups = groups.filter((g) => {
-    if (filter === 'verified') return g.verified;
-    if (filter === 'action') return !g.verified;
-    return true;
+  const groups = useMemo(() => groupByApplication(rawRows || []), [rawRows]);
+
+  const view = useCollectionView(groups, {
+    searchFields: ['candidateName', 'jobTitle', 'applicationCode'],
+    pageSize: 20,
+    initialSort: { key: 'receivedOn', dir: 'desc' },
   });
 
+  const statusFilter = typeof view.filters.docStatus === 'string' ? view.filters.docStatus : 'all';
+  const setStatusFilter = (key) =>
+    view.setFilter('docStatus', key === 'all' ? 'all' : (g) => (key === 'verified' ? g.verified : !g.verified));
+
   return (
-    <>
-      <HRHeader title="Pre-Offer Verification Queue" subtitle="Candidates with documents awaiting HR verification." />
+    <div>
+      <HRHeader title="Pre-Offer Candidates" subtitle="Candidates whose pre-offer documents are awaiting HR verification." />
 
-      {error && (
-        <Card><p className="text-secondary">{error}</p></Card>
-      )}
+      {error && <Card><p className="text-secondary">{error}</p></Card>}
 
-      {rows === null && !error && (
-        <div className="stack gap-3" aria-busy="true" aria-label="Loading">
-          {[0, 1, 2].map((i) => <div key={i} className="skeleton skeleton-block" />)}
-        </div>
-      )}
+      <Toolbar
+        search={{ value: view.query, onChange: view.setQuery, placeholder: 'Search by candidate, job, or application ID…' }}
+        filters={[
+          { label: 'Status', value: statusFilter, onChange: setStatusFilter, options: [
+            { value: 'verified', label: 'Verified' },
+            { value: 'action', label: 'Action required' },
+          ] },
+        ]}
+        onClearAll={(view.query || statusFilter !== 'all') ? () => { view.setQuery(''); setStatusFilter('all'); } : undefined}
+        pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
+      />
 
-      {rows !== null && groups.length === 0 && (
-        <EmptyState
-          icon="ClipboardCheck"
-          title="Nothing to verify right now"
-          message="Documents appear here automatically as soon as a candidate uploads them in the recruitment application."
-        />
-      )}
-
-      {groups.length > 0 && (
-        <StatBar
-          items={[
-            { icon: 'ClipboardCheck', accent: 'blue', label: 'Candidates', value: groups.length, active: filter === 'all', onClick: () => setFilter('all') },
-            { icon: 'CheckCircle2', accent: 'green', label: 'Verified', value: groups.filter((g) => g.verified).length, active: filter === 'verified', onClick: () => toggleFilter('verified') },
-            { icon: 'AlertTriangle', accent: 'amber', label: 'Action required', value: groups.filter((g) => !g.verified).length, active: filter === 'action', onClick: () => toggleFilter('action') },
-          ]}
-        />
-      )}
-
-      {groups.length > 0 && visibleGroups.length === 0 && (
-        <Card><p className="hr-cell-mute">No candidates match this filter.</p></Card>
-      )}
-
-      <div className="hr-stack">
-        {visibleGroups.map((g) => (
-          <Card key={g.applicationId}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div>
-                <div className="hr-cell-strong">{g.candidateName || 'Candidate'}</div>
-                <div className="hr-cell-sub">{g.jobTitle} · {g.applicationCode}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <span className="hr-cell-sub">{g.approved}/{g.total} approved{g.rejected ? ` · ${g.rejected} need action` : ''}</span>
-                <Tag tone={g.verified ? 'green' : g.rejected ? 'red' : 'amber'}>
-                  {g.verified ? 'Verified' : 'Action required'}
-                </Tag>
-                <Button variant="ghost" iconRight="ArrowRight" onClick={() => navigate(`/hr/applications/${g.applicationId}`)}>
-                  Review
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-    </>
+      <DataGrid
+        columns={COLUMNS}
+        rows={view.rows}
+        loading={rawRows === null}
+        sort={view.sort}
+        onSort={view.onSort}
+        pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
+        empty={{
+          icon: 'ClipboardCheck',
+          title: 'Nothing to verify right now',
+          message: 'Documents appear here automatically as soon as a candidate uploads them in the recruitment application.',
+        }}
+        renderRow={(g) => (
+          <tr key={g.applicationId} onClick={() => navigate(`/hr/applications/${g.applicationId}`)} style={{ cursor: 'pointer' }}>
+            <td>
+              <span className="hr-cell-cand__name">{g.candidateName || 'Candidate'}</span><br />
+              <span className="hr-cell-sub">{g.applicationCode}</span>
+            </td>
+            <td className="hr-cell-strong">{g.jobTitle}</td>
+            <td className="hr-cell-mute">{formatDate(g.receivedOn)}</td>
+            <td>
+              <Tag tone={g.verified ? 'green' : g.rejected ? 'red' : 'amber'}>
+                {g.verified ? 'Verified' : `${g.approved}/${g.total} approved${g.rejected ? ` · ${g.rejected} need action` : ''}`}
+              </Tag>
+            </td>
+            <td>
+              <span className="hr-rowactions" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="hr-iconbtn"
+                  onClick={() => navigate(`/hr/applications/${g.applicationId}`)}
+                  aria-label="Open candidate"
+                >
+                  <Icon name="ChevronRight" size={17} />
+                </button>
+              </span>
+            </td>
+          </tr>
+        )}
+      />
+    </div>
   );
 }

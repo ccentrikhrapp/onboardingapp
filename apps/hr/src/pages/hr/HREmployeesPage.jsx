@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import HRHeader from '../../components/kit/HRHeader.jsx';
-import StatBar from '../../components/kit/StatBar.jsx';
 import DataGrid from '../../components/kit/DataGrid.jsx';
 import Toolbar from '../../components/kit/Toolbar.jsx';
 import Tag from '../../components/kit/Tag.jsx';
@@ -78,19 +77,6 @@ export default function HREmployeesPage() {
     () => cases.filter((c) => ['ready_for_joining', 'joining_confirmed'].includes(c.status)),
     [cases]
   );
-  const joinedThisMonth = useMemo(() => {
-    const now = new Date();
-    return employees.filter((e) => {
-      if (!e.joining_date) return false;
-      const d = new Date(e.joining_date);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).length;
-  }, [employees]);
-  const missingDetails = useMemo(
-    () => employees.filter((e) => !e.joining_date || !e.department || !e.designation || !e.phone || !e.blood_group).length,
-    [employees]
-  );
-
   const view = useCollectionView(employees, {
     searchFields: ['full_name', 'employee_code', 'designation'],
     pageSize: 30,
@@ -114,20 +100,11 @@ export default function HREmployeesPage() {
     readiness !== 'all' && { key: 'readiness', label: READINESS_META[readiness]?.label || readiness, onRemove: () => applyReadiness('all') },
   ].filter(Boolean);
 
-  const kpis = [
-    { icon: 'UserRoundCheck', accent: 'green', label: 'Onboarded', value: employees.length },
-    { icon: 'CalendarClock', accent: 'amber', label: 'Joining soon', value: joiningPending.length },
-    { icon: 'CalendarPlus', accent: 'blue', label: 'Joined this month', value: joinedThisMonth },
-    { icon: 'AlertTriangle', accent: 'red', label: 'Missing joining details', value: missingDetails },
-  ];
-
   if (remote.loading) return <SkeletonPage />;
 
   return (
     <>
       <HRHeader title="Employees" subtitle={`${joiningPending.length} joining · ${employees.length} onboarded`} />
-
-      <StatBar items={kpis} />
 
       {joiningPending.length > 0 && (
         <div className="hr-upnext">

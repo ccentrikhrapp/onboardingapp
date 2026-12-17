@@ -9,8 +9,9 @@ import EmptyState from '../../components/kit/EmptyState.jsx';
 import StepTitle from '../../components/kit/StepTitle.jsx';
 import DocumentPreviewModal from '../../components/common/DocumentPreviewModal.jsx';
 import { Modal } from '../../components/common/Modal.jsx';
+import HRStageNav from '../../components/navigation/HRStageNav.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getOnboardingCase, createEmployee, activityForCase } from '../../api/onboarding.js';
+import { getOnboardingCase, createEmployee, activityForCase, getEmployeeForCase } from '../../api/onboarding.js';
 import {
   listOnboardingDocuments, requestOnboardingDocuments, verifyOnboardingDocument, getOnboardingDocumentUrl,
 } from '../../api/onboardingDocuments.js';
@@ -73,6 +74,13 @@ export default function HRCandidateDetailPage() {
   const [step, setStep] = useState(null);
   const [preview, setPreview] = useState(null); // { url, fileName, title } for DocumentPreviewModal
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [journeyEmployee, setJourneyEmployee] = useState(null); // undefined once confirmed absent
+
+  useEffect(() => {
+    let cancelled = false;
+    getEmployeeForCase(candidateId).then((e) => !cancelled && setJourneyEmployee(e || undefined)).catch(() => !cancelled && setJourneyEmployee(undefined));
+    return () => { cancelled = true; };
+  }, [candidateId]);
 
   const load = () => {
     getOnboardingCase(candidateId)
@@ -112,6 +120,13 @@ export default function HRCandidateDetailPage() {
   })();
   const activeStep = Math.min(step ?? liveStep, maxStep);
   const goStep = (n) => setStep(Math.min(maxStep, Math.max(1, n)));
+
+  const stages = [
+    { key: 'documents', label: 'Pre-Offer Documents', state: 'done', onClick: item.source_application_id && (() => navigate(`/hr/applications/${item.source_application_id}`)) },
+    { key: 'onboarding', label: 'Onboarding', state: 'current' },
+    { key: 'joining', label: 'Joining', state: rank >= 3 ? 'done' : rank === 2 ? 'current' : 'locked', onClick: rank >= 2 && (() => navigate(`/hr/candidates/${candidateId}/joining`)) },
+    { key: 'employee', label: 'Employee', state: journeyEmployee ? 'done' : 'locked', onClick: journeyEmployee && (() => navigate(`/hr/employees/${journeyEmployee.id}`)) },
+  ];
 
   const doRequestDocs = async () => {
     setRequestingDocs(true);
@@ -361,6 +376,7 @@ export default function HRCandidateDetailPage() {
         </div>
 
         <div className="hr-stack hr-actside">
+          <HRStageNav stages={stages} />
           <Card title="Activity">
             {activities.length === 0 ? (
               <p className="hr-cell-mute">No recorded activity yet.</p>

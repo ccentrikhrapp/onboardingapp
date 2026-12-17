@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import HRHeader from '../../components/kit/HRHeader.jsx';
 import Card from '../../components/kit/Card.jsx';
 import Tag from '../../components/kit/Tag.jsx';
@@ -7,6 +7,7 @@ import Button from '../../components/kit/Button.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import DocumentPreviewModal from '../../components/common/DocumentPreviewModal.jsx';
 import { Modal } from '../../components/common/Modal.jsx';
+import HRStageNav from '../../components/navigation/HRStageNav.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { getOnboardingCase, getEmployeeForCase } from '../../api/onboarding.js';
 import {
@@ -46,6 +47,7 @@ function mergeConfig(rows) {
 
 export default function JoiningReviewPage() {
   const { candidateId: caseId } = useParams(); // the onboarding case id
+  const navigate = useNavigate();
   const toast = useToast();
   const [caseRow, setCaseRow] = useState(null);
   const [employee, setEmployee] = useState(null); // set once HR has created the employee record
@@ -183,6 +185,15 @@ export default function JoiningReviewPage() {
   return (
     <>
       <HRHeader title={caseRow?.candidate_name || 'Joining form'} subtitle={`Employee joining form · ${caseRow?.designation || caseRow?.job_title || ''}`} backTo={`/hr/candidates/${caseId}`} backLabel="Candidate" />
+
+      <HRStageNav stages={[
+        { key: 'documents', label: 'Pre-Offer Documents', state: 'done', onClick: caseRow?.source_application_id && (() => navigate(`/hr/applications/${caseRow.source_application_id}`)) },
+        { key: 'onboarding', label: 'Onboarding', state: 'done', onClick: () => navigate(`/hr/candidates/${caseId}`) },
+        { key: 'joining', label: 'Joining', state: 'current' },
+        { key: 'employee', label: 'Employee', state: employee ? 'done' : 'locked', onClick: employee && (() => navigate(`/hr/employees/${employee.id}`)) },
+      ]} />
+
+      <div style={{ height: 14 }} />
 
       <Card
         title="Joining form"

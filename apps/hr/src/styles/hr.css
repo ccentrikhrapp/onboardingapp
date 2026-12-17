@@ -99,12 +99,6 @@
 }
 .hr-topnav3__pill:hover { background: var(--hr-surface-soft); }
 .hr-topnav3__pill.active { background: var(--hr-blue); color: #fff; font-weight: 700; box-shadow: 0 4px 12px -3px rgba(66, 103, 199, 0.5); }
-.hr-topnav3__pill-count {
-  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
-  background: var(--tag-amber-bg); color: var(--tag-amber-fg);
-  font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
-}
-.hr-topnav3__pill.active .hr-topnav3__pill-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
 .hr-topnav3__tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .hr-topnav3 .hr-iconbtn { border: 1px solid var(--hr-line); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text-soft); width: 36px; height: 36px; }
 .hr-topnav3 .hr-iconbtn:hover { background: var(--hr-surface-soft); }
@@ -572,10 +566,11 @@
    ResizeObserver, which meant a long workflow made this panel just as long).
    A flat max-height keeps the panel small and predictable regardless of
    viewport width or how many events exist, with the excess handled entirely
-   by .hr-timeline--scroll's own internal scrollbar. */
-.hr-actside { max-height: 440px; overflow: hidden; }
-.hr-actside > .hr-card { max-height: 100%; overflow: hidden; }
-.hr-actside > .hr-card > .hr-card__body { display: flex; flex-direction: column; min-height: 0; }
+   by .hr-timeline--scroll's own internal scrollbar. Scoped to :last-child
+   (the Activity card) only — an HRStageNav card can now sit above it in the
+   same column and should size naturally, not share this cap. */
+.hr-actside > .hr-card:last-child { max-height: 440px; overflow: hidden; }
+.hr-actside > .hr-card:last-child > .hr-card__body { display: flex; flex-direction: column; min-height: 0; }
 .hr-timeline--scroll {
   flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px;
   scrollbar-width: thin;
@@ -623,13 +618,13 @@
    on its own; the row was always correctly filling an oversized parent.
    box-sizing:border-box so a card's declared size is its real on-screen
    footprint, padding and border included. */
-.hr-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
-/* Above the point where cards would otherwise wrap, keep every tile on one
-   row — however many there are — by giving each an equal share instead of
-   a fixed minimum width. Narrower than this, auto-fit wrapping (above) is
-   the better fit for a touch/small-screen layout. */
-@media (min-width: 900px) {
-  .hr-kpi-row { grid-template-columns: repeat(var(--kpi-count, 4), minmax(0, 1fr)); }
+/* Fixed columns (TA's own `.ta-kpi-row` formula: repeat(N,1fr), gap 16px,
+   margin-bottom 20px) rather than auto-fit — HR has 5 KPIs vs TA's 4, so N
+   is `--kpi-count`, but the per-tile gap/margin match TA exactly. Below
+   900px, wrap instead of squeezing tiles under a usable width. */
+.hr-kpi-row { display: grid; grid-template-columns: repeat(var(--kpi-count, 4), 1fr); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 900px) {
+  .hr-kpi-row { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
 }
 /* Glassmorphism gradient tiles — ported verbatim from TA's `.ta-kpi`
    (apps/recruitment/src/styles/ta.css lines 936-1030). `violet` extends
@@ -706,30 +701,14 @@
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 0 24px rgba(var(--kpi-glow), 0.35);
 }
 
-.hr-kpi:hover .hr-kpi__icon { transform: scale(1.08) rotate(-4deg); }
-.hr-kpi__icon { transition: transform 0.2s ease; }
-.hr-kpi__head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+/* Content stack — ported verbatim from TA's `.ta-kpi__content`/label/value/
+   note (apps/recruitment/src/styles/ta.css lines 1031-1034): label+value+
+   note only, no icon row, no meter-bar row, so the tile's real rendered
+   height matches TA's 118px min-height budget exactly. */
+.hr-kpi__content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; }
 .hr-kpi__label { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
-.hr-kpi__icon {
-  position: relative; z-index: 1;
-  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.16); color: #fff;
-}
-.hr-kpi__value { position: relative; z-index: 1; font-size: 34px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
-.hr-kpi__bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-top: 13px; }
-.hr-kpi__bar-track {
-  flex: 1; height: 8px; border-radius: 999px; overflow: hidden;
-  background: rgba(255, 255, 255, 0.22);
-}
-.hr-kpi__bar-fill {
-  display: block; height: 100%; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.hr-kpi__bar-pct { font-size: 11.5px; font-weight: 700; color: rgba(255, 255, 255, 0.92); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.hr-kpi__foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.hr-kpi__subnote { font-size: 12.5px; color: rgba(255, 255, 255, 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-kpi__value { font-size: 34px; font-weight: 800; color: #fff; line-height: 1.15; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.hr-kpi__note { font-size: 12.5px; color: rgba(255, 255, 255, 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .hr-kpi { transition: none; }
   .hr-kpi--link:hover, .hr-kpi--link:active { transform: none; }
@@ -830,14 +809,13 @@
 .hr-lcf__pct { position: relative; z-index: 1; }
 
 /* ---- mirror-reflection glint that runs across a filled bar on hover ---- */
-.hr-lcf__bar, .hr-kpi__bar-fill, .hr-progress__bar { position: relative; overflow: hidden; }
-.hr-lcf__bar::after, .hr-kpi__bar-fill::after, .hr-progress__bar::after {
+.hr-lcf__bar, .hr-progress__bar { position: relative; overflow: hidden; }
+.hr-lcf__bar::after, .hr-progress__bar::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
   transform: translateX(-120%);
 }
 .hr-lcf__row:hover .hr-lcf__bar::after,
-.hr-kpi:hover .hr-kpi__bar-fill::after,
 .hr-progress-row:hover .hr-progress__bar::after {
   animation: ta-glint 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -846,7 +824,7 @@
   42%, 100% { transform: translateX(120%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hr-lcf__bar::after, .hr-kpi__bar-fill::after, .hr-progress__bar::after { animation: none !important; }
+  .hr-lcf__bar::after, .hr-progress__bar::after { animation: none !important; }
 }
 .hr-lcf__pct { font-size: 10.5px; font-weight: 700; color: #fff; opacity: 0.92; }
 
@@ -1189,6 +1167,17 @@
 .hr-gridnav .hr-btn { padding: 6px 12px; }
 .hr-gridnav .hr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* Category/section tabs — ported from TA's .ta-tabs (ta.css). */
+.hr-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hr-line); margin-bottom: 16px; overflow-x: auto; }
+.hr-tabs__tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 13px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  font-size: 12.5px; font-weight: 600; color: var(--hr-text-soft); white-space: nowrap; cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.hr-tabs__tab:hover { color: var(--hr-ink); }
+.hr-tabs__tab.active { color: var(--hr-coral-ink); border-bottom-color: var(--hr-coral); }
+
 /* Pager for the candidate job list — it's not inside a card, so give it one. */
 .cx-jobpager {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1281,6 +1270,21 @@
 .hr-chip__clear { background: transparent; border: 0; cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--hr-text-soft); text-decoration: underline; }
 
 /* ---------- Detail layout ---------- */
+/* Candidate-journey stage list (HRStageNav) — ported from TA's .ta-stagelist. */
+.hr-stagelist { display: flex; flex-direction: column; gap: 6px; }
+.hr-stagelist__row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  background: none; border: 1px solid var(--hr-line-soft); border-radius: var(--hr-radius-sm);
+  padding: 10px 12px; cursor: pointer; font: inherit;
+}
+.hr-stagelist__row:hover:not(:disabled) { border-color: var(--hr-blue); background: var(--hr-blue-wash); }
+.hr-stagelist__row:disabled { cursor: default; opacity: 0.6; }
+.hr-stagelist__num {
+  width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 12px; font-weight: 700; background: var(--hr-bg); color: var(--hr-text-mute);
+}
+.hr-stagelist__label { flex: 1; font-size: 13.5px; font-weight: 600; color: var(--hr-ink, var(--hr-text)); }
+
 .hr-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .hr-stack { display: flex; flex-direction: column; gap: 16px; }
 .hr-page-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }

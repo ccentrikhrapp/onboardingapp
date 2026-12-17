@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import HRHeader from '../../components/kit/HRHeader.jsx';
-import StatBar from '../../components/kit/StatBar.jsx';
 import DataGrid from '../../components/kit/DataGrid.jsx';
 import Toolbar from '../../components/kit/Toolbar.jsx';
 import Tag from '../../components/kit/Tag.jsx';
@@ -101,20 +100,11 @@ export default function HRCandidatesPage() {
   const hasFilters = stage !== 'all' || activeDept !== 'all';
   const clearAll = () => { setStage('all'); view.setFilter('department', 'all'); };
 
-  const kpis = [
-    { icon: 'Users', accent: 'blue', label: 'Onboarding candidates', value: rows.length, onClick: () => setStage('all') },
-    { icon: 'FileSearch', accent: 'amber', label: 'Documents pending', value: rows.filter((r) => ['onboarding_initiated', 'documents_pending', 'documents_submitted', 'verification_in_progress'].includes(r.hrStatus)).length, onClick: () => setStage('documents_pending') },
-    { icon: 'CalendarClock', accent: 'violet', label: 'Ready for joining', value: rows.filter((r) => r.hrStatus === 'ready_for_joining' || r.hrStatus === 'joining_confirmed').length, onClick: () => setStage('ready_for_joining') },
-    { icon: 'UserRoundCheck', accent: 'green', label: 'Onboarded', value: rows.filter((r) => ['employee_created', 'completed'].includes(r.hrStatus)).length, onClick: () => setStage('employee_created') },
-  ];
-
   if (remote.loading) return <SkeletonPage />;
 
   return (
     <>
       <HRHeader title="Candidates" subtitle="Candidates who have accepted an offer and are onboarding." />
-
-      <StatBar items={kpis} />
 
       <Toolbar
         filters={[

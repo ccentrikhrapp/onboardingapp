@@ -35,7 +35,14 @@ export function listActivity(limit = 300) {
 
 /** The employee record for one onboarding case (null until HR creates it). */
 export function getEmployeeForCase(caseId) {
-  return supabase.from('employees').select('employee_code, designation, department, joining_date').eq('onboarding_case_id', caseId).maybeSingle().then(unwrap);
+  return supabase.from('employees').select('id, employee_code, designation, department, joining_date').eq('onboarding_case_id', caseId).maybeSingle().then(unwrap);
+}
+
+/** The onboarding case for one TA application, if the offer has been
+    accepted and HR's onboarding case already exists (null otherwise —
+    this is the Pre-Offer Documents → Onboarding handover point). */
+export function getOnboardingCaseByApplicationId(sourceApplicationId) {
+  return supabase.from('onboarding_cases').select('*').eq('source_application_id', sourceApplicationId).maybeSingle().then(unwrap);
 }
 
 export function listEmployees() {
