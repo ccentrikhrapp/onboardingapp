@@ -57,6 +57,11 @@
 }
 .lp-nav__cta:hover { box-shadow: 0 6px 18px -4px rgba(59, 110, 245, 0.6); }
 .lp-nav__cta:active { transform: translateY(1px); }
+.lp-nav__cta--ghost {
+  background: #fff; color: var(--ta-text); border: 1px solid var(--ta-line);
+  box-shadow: none;
+}
+.lp-nav__cta--ghost:hover { background: var(--ta-bg); box-shadow: none; }
 
 /* ---- hero ---- */
 .lp-hero {
@@ -65,12 +70,12 @@
   display: grid; grid-template-columns: 0.95fr 1.05fr; gap: clamp(24px, 4vw, 56px);
   align-items: center;
 }
-.lp-eyebrow {
-  display: flex; align-items: center; gap: 10px; margin: 0 0 14px;
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--ta-blue-ink);
+.lp-badge {
+  display: inline-flex; align-items: center; gap: 7px; margin: 0 0 16px;
+  padding: 7px 14px; border-radius: 999px;
+  background: var(--ta-blue-wash); color: var(--ta-blue-ink);
+  font-size: 12px; font-weight: 700;
 }
-.lp-eyebrow__line { width: 28px; height: 2px; background: var(--ta-blue); border-radius: 2px; flex-shrink: 0; }
 .lp-hero__title {
   margin: 0; font-size: clamp(32px, 3.8vw, 46px); line-height: 1.1; font-weight: 800; letter-spacing: -0.025em;
 }
@@ -82,18 +87,30 @@
   margin: 16px 0 0; max-width: 440px;
   font-size: 15px; line-height: 1.6; color: var(--ta-text-soft);
 }
-
-/* hero visual — abstract, not a stock photo: a soft gradient stage with a
-   small "hiring activity" card + a floating status card, echoing the same
-   floating-card language used on the login pages elsewhere in this app. */
-.lp-hero__visual {
-  position: relative; min-height: 300px;
-  display: flex; align-items: center; justify-content: center;
+.lp-hero__actions { display: flex; align-items: center; gap: 14px; margin-top: 26px; }
+.lp-hero__cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 14.5px; font-weight: 700; text-decoration: none;
+  padding: 12px 22px; border-radius: 999px;
+  transition: box-shadow 0.15s, transform 0.06s, background 0.15s;
 }
-.lp-annotation {
-  position: absolute; top: -6px; left: 6px; z-index: 2; margin: 0; text-align: left;
-  font-family: 'Caveat', cursive; font-weight: 700; font-size: 26px; line-height: 1.15;
-  color: var(--ta-blue-ink); transform: rotate(-4deg);
+.lp-hero__cta--primary {
+  color: #fff; background: linear-gradient(180deg, #4b7dff, var(--ta-blue));
+  box-shadow: 0 6px 18px -4px rgba(59, 110, 245, 0.55);
+}
+.lp-hero__cta--primary:hover { box-shadow: 0 8px 22px -4px rgba(59, 110, 245, 0.6); }
+.lp-hero__cta--ghost { color: var(--ta-text); border: 1px solid var(--ta-line); }
+.lp-hero__cta--ghost:hover { background: var(--ta-bg); }
+.lp-hero__cta:active { transform: translateY(1px); }
+
+/* hero visual — an abstract "hiring pipeline" dashboard card rather than a
+   photo (none exists in this project) or a crude illustration: a floating
+   panel showing candidates moving stage to stage, plus a small floating
+   status card, echoing the floating-card language used on the login pages
+   elsewhere in this app. */
+.lp-hero__visual {
+  position: relative; min-height: 340px;
+  display: flex; align-items: center; justify-content: center;
 }
 .lp-blob { position: absolute; border-radius: 50%; filter: blur(30px); z-index: 0; }
 .lp-blob--1 {
@@ -104,107 +121,98 @@
   width: 240px; height: 240px; bottom: -20px; left: 0;
   background: radial-gradient(circle, rgba(107, 70, 217, 0.14), transparent 70%);
 }
-.lp-visual-card {
+.lp-panel {
   position: relative; z-index: 1;
-  background: #fff; border: 1px solid var(--ta-line); border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(20, 28, 51, 0.04), 0 24px 48px -20px rgba(20, 28, 51, 0.16);
-  padding: 22px 24px;
-  width: 100%; max-width: 340px;
+  width: 100%; max-width: 420px;
+  background: #fff; border: 1px solid var(--ta-line); border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(20, 28, 51, 0.04), 0 30px 60px -24px rgba(20, 28, 51, 0.2);
+  padding: 26px 26px 22px;
 }
-.lp-visual-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-.lp-avatar-stack { display: flex; }
-.lp-avatar {
-  width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff;
-  background: linear-gradient(150deg, var(--c), color-mix(in srgb, var(--c) 60%, #1a1a2e));
-  margin-left: -8px;
+.lp-panel__head {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 20px;
+  font-size: 13.5px; font-weight: 700;
 }
-.lp-avatar:first-child { margin-left: 0; }
-.lp-visual-badge {
-  font-size: 11px; font-weight: 700; color: #1f8a45;
+.lp-panel__dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+.lp-panel__badge {
+  margin-left: auto; font-size: 11px; font-weight: 700; color: #1f8a45;
   background: var(--tag-green-bg); padding: 4px 9px; border-radius: 999px;
 }
-.lp-visual-bars { display: flex; align-items: flex-end; gap: 8px; height: 64px; margin-bottom: 12px; }
-.lp-visual-bars span {
+.lp-funnel { display: flex; align-items: center; margin-bottom: 20px; }
+.lp-funnel__step { flex: 1; min-width: 0; text-align: center; position: relative; }
+.lp-funnel__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%; margin-bottom: 6px;
+  background: var(--ta-blue-wash); color: var(--ta-blue-ink);
+}
+.lp-funnel__step b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.lp-funnel__step p { margin: 1px 0 0; font-size: 10px; color: var(--ta-text-soft); }
+.lp-funnel__arrow {
+  position: absolute; top: 15px; right: -3px; color: var(--ta-line);
+  display: inline-flex;
+}
+.lp-panel__bars { display: flex; align-items: flex-end; gap: 8px; height: 56px; margin-bottom: 10px; }
+.lp-panel__bars span {
   flex: 1; border-radius: 5px 5px 2px 2px;
   background: linear-gradient(180deg, #7c9bff, var(--ta-blue));
 }
-.lp-visual-caption { margin: 0; font-size: 12px; color: var(--ta-text-soft); }
-.lp-visual-card--float {
-  position: absolute; z-index: 2; bottom: -18px; right: 6%;
+.lp-panel__caption { margin: 0; font-size: 12px; color: var(--ta-text-soft); }
+.lp-float {
+  position: absolute; z-index: 2; bottom: -16px; right: 4%;
   display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 1px solid var(--ta-line); border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(20, 28, 51, 0.04), 0 20px 44px -18px rgba(20, 28, 51, 0.3);
   padding: 12px 16px; max-width: 220px;
 }
-.lp-visual-card--float b { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; }
-.lp-visual-card--float span { display: block; font-size: 11px; color: var(--ta-text-soft); margin-top: 1px; }
-.lp-visual-check {
+.lp-float b { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.lp-float span { display: block; font-size: 11px; color: var(--ta-text-soft); margin-top: 1px; }
+.lp-float__check {
   flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   background: #22c55e; color: #fff;
 }
 
-/* ---- candidate / TA journeys ---- */
-.lp-journeys {
-  max-width: 1180px; margin: 0 auto; padding: 8px 28px 44px;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
-}
-.lp-journey {
-  position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 18px;
-  text-decoration: none; color: inherit;
-  border-radius: 24px; padding: 30px 22px 30px 30px;
-  border: 1px solid var(--ta-line);
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-}
-.lp-journey:hover { transform: translateY(-3px); box-shadow: var(--ta-shadow-hover); }
-.lp-journey__body { flex: 1 1 auto; min-width: 0; }
-.lp-illustration { flex: 0 0 auto; width: clamp(90px, 12vw, 130px); height: auto; }
-.lp-journey--candidate { background: linear-gradient(160deg, #eef3ff 0%, #ffffff 60%); }
-.lp-journey--candidate:hover { border-color: #c7d6ff; }
-.lp-journey--ta { background: linear-gradient(160deg, #f2edfe 0%, #ffffff 60%); }
-.lp-journey--ta:hover { border-color: #d9cdfb; }
-.lp-journey__icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 50px; height: 50px; border-radius: 50%; color: #fff; margin-bottom: 16px;
-}
-.lp-journey--candidate .lp-journey__icon { background: linear-gradient(150deg, #6690ff, var(--ta-blue)); }
-.lp-journey--ta .lp-journey__icon { background: linear-gradient(150deg, #9b7cf0, #6b46d9); }
-.lp-journey__label {
-  display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-  margin-bottom: 8px;
-}
-.lp-journey--candidate .lp-journey__label { color: var(--ta-blue-ink); }
-.lp-journey--ta .lp-journey__label { color: #6b46d9; }
-.lp-journey h2 { margin: 0 0 8px; font-size: 21px; font-weight: 750; letter-spacing: -0.015em; }
-.lp-journey p { margin: 0 0 20px; font-size: 13.5px; line-height: 1.55; color: var(--ta-text-soft); max-width: 340px; }
-.lp-journey__cta {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 14px; font-weight: 700; color: #fff;
-  padding: 10px 20px; border-radius: 999px;
-}
-.lp-journey--candidate .lp-journey__cta { background: linear-gradient(180deg, #4b7dff, var(--ta-blue)); box-shadow: 0 4px 14px -4px rgba(59, 110, 245, 0.55); }
-.lp-journey--ta .lp-journey__cta { background: linear-gradient(180deg, #8a63e8, #6b46d9); box-shadow: 0 4px 14px -4px rgba(107, 70, 217, 0.5); }
-
 /* ---- why choose us ---- */
-.lp-features { max-width: 1180px; margin: 0 auto; padding: 8px 28px 48px; }
-.lp-features h2 {
-  margin: 0 0 26px; text-align: center;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  font-size: 22px; font-weight: 750; letter-spacing: -0.015em;
-}
+.lp-features { background: var(--ta-bg); padding: 44px 28px; }
 .lp-features__grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px;
+  max-width: 1180px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
 }
-.lp-feature { display: flex; gap: 12px; align-items: flex-start; }
+.lp-feature {
+  background: #fff; border: 1px solid var(--ta-line); border-radius: 18px;
+  padding: 22px 20px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.lp-feature:hover { transform: translateY(-2px); box-shadow: var(--ta-shadow-hover); }
 .lp-feature__icon {
-  flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%;
+  width: 40px; height: 40px; border-radius: 12px; margin-bottom: 14px;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .lp-feature__icon--blue { background: var(--ta-blue-wash); color: var(--ta-blue-ink); }
 .lp-feature__icon--green { background: var(--tag-green-bg); color: var(--tag-green-fg); }
 .lp-feature__icon--violet { background: var(--tag-violet-bg); color: var(--tag-violet-fg); }
 .lp-feature__icon--amber { background: var(--tag-amber-bg); color: var(--tag-amber-fg); }
-.lp-feature b { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
-.lp-feature p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ta-text-soft); }
+.lp-feature b { display: block; font-size: 14.5px; font-weight: 700; margin-bottom: 5px; }
+.lp-feature p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ta-text-soft); }
+
+/* ---- stats bar ---- */
+.lp-stats-wrap { padding: 36px 28px 48px; }
+.lp-stats {
+  max-width: 1180px; margin: 0 auto;
+  background: linear-gradient(135deg, #0b1f4d 0%, #14326e 50%, #1d4ed8 100%);
+  border-radius: 20px; padding: 30px 32px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+.lp-stat { display: flex; align-items: center; gap: 12px; }
+.lp-stat__icon {
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+}
+.lp-stat b { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.015em; color: #fff; }
+.lp-stat p { margin: 0; font-size: 12px; color: rgba(224, 236, 255, 0.78); }
 
 /* ---- footer ---- */
 .lp-footer {
@@ -218,22 +226,20 @@
 /* ---- responsive ---- */
 @media (max-width: 960px) {
   .lp-hero { grid-template-columns: 1fr; }
-  .lp-hero__visual { min-height: 220px; margin-top: 8px; }
-  .lp-annotation { display: none; }
-  .lp-journeys { grid-template-columns: 1fr; }
-  .lp-journey { flex-direction: column; text-align: center; align-items: center; }
-  .lp-journey__body { text-align: center; }
-  .lp-journey p { max-width: none; }
+  .lp-hero__visual { min-height: 0; margin-top: 32px; padding-bottom: 24px; }
   .lp-features__grid { grid-template-columns: 1fr 1fr; }
+  .lp-stats { grid-template-columns: 1fr 1fr; }
   .lp-nav__links { display: none; }
 }
 @media (max-width: 640px) {
   .lp-nav__inner { padding: 10px 18px; gap: 12px; }
-  .lp-nav__cta span { display: none; }
+  .lp-nav__cta { padding: 9px 14px; font-size: 12.5px; }
   .lp-hero { padding: 24px 18px 20px; }
-  .lp-journeys { padding: 8px 18px 28px; }
-  .lp-features { padding: 8px 18px 32px; }
+  .lp-hero__actions { flex-wrap: wrap; }
+  .lp-funnel__step p { display: none; }
+  .lp-features { padding: 28px 18px; }
   .lp-features__grid { grid-template-columns: 1fr; }
+  .lp-stats { grid-template-columns: 1fr 1fr; padding: 20px; }
+  .lp-stats-wrap { padding: 24px 18px 32px; }
   .lp-footer { padding: 16px 18px; justify-content: center; text-align: center; }
-  .lp-visual-card--float { position: static; margin-top: 14px; max-width: none; }
 }

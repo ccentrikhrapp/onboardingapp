@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import Icon from '../common/Icon.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
-import logo from '../../assets/ccentrik-logo.png';
+import logo from '../../assets/arise-logo.png';
 import { useApp } from '../../context/AppContext.jsx';
 import { ROLE_META } from '../../constants/roles.js';
 
@@ -45,7 +45,7 @@ export default function TATopNav3() {
 
   return (
     <header className="ta-topnav3">
-      <img className="ta-topnav3__logo" src={logo} alt="Ccentrik" />
+      <img className="ta-topnav3__logo" src={logo} alt="ARISE" />
 
       {!searchOpen && (
         <nav className="ta-topnav3__pills">

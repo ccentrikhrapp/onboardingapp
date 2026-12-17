@@ -10,3 +10,9 @@ export function verifyCareersRequest(req: Request): boolean {
   const got = req.headers.get("X-Careers-Api-Key");
   return got === expected;
 }
+
+// Both company sites share this one careers integration (one key, one pair
+// of endpoints) — kept in sync by hand with the jobs.company check
+// constraint (see migrations/20261208100000_job_company.sql).
+export const CAREERS_COMPANIES = ["Ccentrik Infotech", "Ccentrik Global"] as const;
+export type CareersCompany = (typeof CAREERS_COMPANIES)[number];

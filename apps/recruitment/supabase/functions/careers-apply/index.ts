@@ -21,7 +21,7 @@
 
 import { fail, ok, preflight } from "../_shared/http.ts";
 import { audit, serviceClient } from "../_shared/supabase.ts";
-import { verifyCareersRequest } from "../_shared/careersAuth.ts";
+import { verifyCareersRequest, CAREERS_COMPANIES } from "../_shared/careersAuth.ts";
 import { addEvent, notify, queueEmail, siteUrl } from "../_shared/workflow.ts";
 import { render } from "../_shared/emailTemplates.ts";
 import { computeAtsScore } from "../_shared/ats.ts";
@@ -101,10 +101,10 @@ Deno.serve(async (req) => {
       .eq("id", body.jobId)
       .maybeSingle();
     if (!jobRow) return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
-    // This endpoint is Ccentrik Infotech's careers site only (see
-    // careers-jobs) — never accept an application against a job id for a
-    // different company, even if the website's own listing was bypassed.
-    if (jobRow.company !== "Ccentrik Infotech") {
+    // Shared by both company career sites (see careers-jobs) — never accept
+    // an application against a job id for an unclassified/unknown company,
+    // even if the website's own listing was bypassed.
+    if (!CAREERS_COMPANIES.includes(jobRow.company)) {
       return fail("JOB_NOT_FOUND", "That role could not be found.", 404);
     }
     const pastDeadline = jobRow.deadline && new Date(jobRow.deadline) < new Date(new Date().toDateString());

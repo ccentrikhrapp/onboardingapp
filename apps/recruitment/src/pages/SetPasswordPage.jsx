@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/common/Icon.jsx';
-import markColor from '../assets/ccentrik-logo.png';
+import markColor from '../assets/arise-logo.png';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { inspectInvitation, activateInvitation, setInitialPassword } from '../api/team.js';
@@ -101,7 +101,7 @@ export default function SetPasswordPage({ mode }) {
   return (
     <div className="wsauth" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', minHeight: '100vh', boxSizing: 'border-box', overflowX: 'hidden', padding: 24, background: '#f4f5f7' }}>
       <div className="wsauth__panel" style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 16, padding: 32, boxShadow: '0 8px 30px rgba(15,23,41,.08)' }}>
-        <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="Ccentrik" />
+        <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="ARISE" />
 
         {phase === 'loading' && <p className="wsauth__lede">Checking your link…</p>}
 
@@ -125,7 +125,7 @@ export default function SetPasswordPage({ mode }) {
             <h2>{mode === 'invite' ? 'Activate your account' : mode === 'temp' ? 'Choose your password' : 'Set a new password'}</h2>
             <p className="wsauth__lede">
               {mode === 'invite'
-                ? <>Welcome{info?.fullName ? `, ${info.fullName}` : ''}. You're joining the Ccentrik {info?.appName} as <strong>{info?.roleLabel}</strong> ({info?.email}). Choose a password to finish.</>
+                ? <>Welcome{info?.fullName ? `, ${info.fullName}` : ''}. You're joining ARISE {info?.appName} as <strong>{info?.roleLabel}</strong> ({info?.email}). Choose a password to finish.</>
                 : mode === 'temp'
                   ? <>Welcome{profile?.full_name ? `, ${profile.full_name}` : ''}. You signed in with a temporary password. Choose your own password now &mdash; it must be different from the temporary one.</>
                   : 'Choose a new password for your account.'}

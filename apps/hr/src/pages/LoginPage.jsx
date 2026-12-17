@@ -10,14 +10,14 @@ function homeForRole(role) {
   return ROLE_META[role]?.home || '/hr';
 }
 
-// HR's own journey — picks up once Talent Acquisition hands a candidate
-// over (docs/requirements/02-two-application-architecture.md): verify their
-// documents, get the offer accepted, and bring them on as an employee.
+// The ARISE brand cover — same five-step acronym breakdown on every
+// sign-in screen (HR, TA, candidate) so the portals read as one product.
 const JOURNEY = [
-  { label: 'Handover', icon: 'ArrowRightLeft', desc: 'From Talent Acquisition', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'Documents', icon: 'FileCheck2', desc: 'Verify and confirm', c: '#a78bfa', c2: '#7c3aed' },
-  { label: 'Joining', icon: 'CalendarCheck2', desc: 'Set the start date', c: '#f472b6', c2: '#db2777' },
-  { label: 'Employee', icon: 'UserRoundCheck', desc: 'Fully onboarded', c: '#fbbf24', c2: '#f59e0b' },
+  { label: 'A — Apply', icon: 'FileText', desc: 'Submit an application', c: '#60a5fa', c2: '#2563eb' },
+  { label: 'R — Review', icon: 'FileCheck2', desc: 'Screen the candidate', c: '#60a5fa', c2: '#2563eb' },
+  { label: 'I — Interview', icon: 'UserCheck', desc: 'Meet the team', c: '#60a5fa', c2: '#2563eb' },
+  { label: 'S — Select', icon: 'CheckCircle2', desc: 'Make the offer', c: '#60a5fa', c2: '#2563eb' },
+  { label: 'E — Employ', icon: 'UserRoundCheck', desc: 'Welcome aboard', c: '#60a5fa', c2: '#2563eb' },
 ];
 
 /* Ccentrik HR's own sign-in — same two-pane hero shell and same blue brand
@@ -111,11 +111,11 @@ export default function LoginPage() {
       floatIn={{ icon: 'ArrowRightLeft', label: 'Candidate handed over' }}
       floatOut={{ icon: 'UserRoundCheck', label: 'Employee onboarded!' }}
       title={<>Bring every new hire<br /><span>smoothly on board.</span></>}
-      subtitle="Verify documents, track joining, and turn accepted offers into employees — end to end."
+      subtitle="Elevating Talent. Empowering Recruitment."
       journey={JOURNEY}
-      tags="Ccentrik HR"
+      tags="ARISE HR"
       panelTitle="HR sign-in"
-      panelLede="Sign in with your Ccentrik HR credentials or Google account."
+      panelLede="Sign in with your ARISE HR credentials or Google account."
       error={googleError}
       notConfigured={!configured}
       configured={configured}

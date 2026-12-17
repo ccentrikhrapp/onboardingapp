@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import HRSidebar from '../components/navigation/HRSidebar.jsx';
 import HRTopbar from '../components/navigation/HRTopbar.jsx';
 import ConnectGoogleBanner from '../components/auth/ConnectGoogleBanner.jsx';
-import VeloStrip from '../components/common/VeloStrip.jsx';
+import BrandFooter from '../components/common/BrandFooter.jsx';
 
 const COLLAPSE_KEY = 'ccentrik.hr.sidebar.collapsed';
 
@@ -34,12 +34,14 @@ export default function HRLayout() {
       {open && <div className="overlay" onClick={() => setOpen(false)} />}
 
       <div className="hr-main">
-        <HRTopbar head={head} onMenu={() => setOpen(true)} />
-        <ConnectGoogleBanner settingsPath="/hr/settings" />
-        <div className="hr-page" key={pathname}>
-          <Suspense fallback={<SkeletonPage />}><Outlet context={ctx} /></Suspense>
+        <div className="hr-scroll">
+          <HRTopbar head={head} onMenu={() => setOpen(true)} />
+          <ConnectGoogleBanner settingsPath="/hr/settings" />
+          <div className="hr-page" key={pathname}>
+            <Suspense fallback={<SkeletonPage />}><Outlet context={ctx} /></Suspense>
+          </div>
         </div>
-        <VeloStrip />
+        <BrandFooter />
       </div>
     </div>
   );

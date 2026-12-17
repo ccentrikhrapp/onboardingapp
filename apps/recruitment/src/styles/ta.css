@@ -84,10 +84,10 @@
 
 .ta-shell {
   display: flex; flex-direction: column;
-  min-height: calc(100vh / var(--app-zoom, 1));
+  height: calc(100vh / var(--app-zoom, 1));
   width: 100%;
   max-width: calc(100vw / var(--app-zoom, 1));
-  overflow-x: hidden;
+  overflow: hidden;
   background: var(--ta-backdrop);
   color: var(--ta-text);
   font-size: 13px;
@@ -187,8 +187,10 @@
 }
 /* Fixed takes the navbar out of flow — give the content its real rendered
    height back (logo/pills/icon buttons ~36px + 12px padding top & bottom
-   + 1px border), so nothing starts underneath it. */
-.ta-shell--topnav .ta-main { margin-top: 65px; }
+   + 1px border), so nothing starts underneath it. Also carve that same
+   65px out of .ta-main's height so its internal scroll area (.ta-scroll)
+   is sized against the real remaining viewport, not the full 100vh. */
+.ta-shell--topnav .ta-main { margin-top: 65px; height: calc(100vh / var(--app-zoom, 1) - 65px); }
 .ta-topnav3__logo { height: 30px; width: auto; display: block; flex-shrink: 0; }
 .ta-topnav3__pills { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; }
 .ta-topnav3__pill {
@@ -256,8 +258,18 @@
 .ta-main {
   flex: 1; min-width: 0;
   display: flex; flex-direction: column;
-  overflow-x: hidden;
+  overflow: hidden;
   margin-left: var(--ta-sidebar-w);
+}
+
+/* The scrollable region between the (fixed) topnav/topbar and the footer —
+   flex:1 + min-height:0 so it takes the remaining height of .ta-main and
+   scrolls internally, instead of the footer getting pushed down past the
+   viewport on a long page or floating up under short content on a short one. */
+.ta-scroll {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
 }
 /* The shell is a column (top nav, then main) when using TATopNav2, not a
    row with a fixed-width sidebar — undo the old sidebar offset. */
@@ -2339,7 +2351,8 @@
 .cx {
   --cx-max: 1440px;
   --cx-pad: clamp(16px, 4vw, 36px);
-  min-height: calc(100vh / var(--app-zoom, 1)); display: flex; flex-direction: column;
+  height: calc(100vh / var(--app-zoom, 1)); display: flex; flex-direction: column;
+  overflow: hidden;
   background: #f5f7fb; color: var(--ta-text); font-size: 13px;
 }
 .cx h1, .cx h2, .cx h3 { letter-spacing: -0.02em; }
@@ -2575,7 +2588,12 @@
 .demobar__bar > span { display: block; height: 100%; background: var(--ta-blue); transition: width 0.4s ease; }
 @media (max-width: 560px) { .demobar__step { display: none; } }
 
-.cx-main { flex: 1; }
+/* min-height:0 lets this flex item actually shrink and scroll internally
+   (see .ta-scroll above for the same pattern) — .cx-header stays outside
+   this container so it never scrolls away, and .app-footer is a sibling
+   after .cx-main so it stays pinned to the viewport bottom instead of
+   floating under short content or scrolling away on a long page. */
+.cx-main { flex: 1; min-height: 0; overflow-y: auto; }
 .cx-page {
   max-width: var(--cx-max); width: 100%; margin: 0 auto;
   padding: clamp(16px, 2.5vw, 26px) var(--cx-pad) 88px;
@@ -2648,11 +2666,11 @@
 }
 .cx-jobhead__facts dd { margin: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
 
-.velo-strip { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--ta-line); background: var(--ta-surface); font-size: 18px; font-weight: 600; color: var(--ta-text); letter-spacing: -.01em; }
-.velo-strip__brandmark { display: flex; align-items: center; gap: 10px; }
-.velo-strip__mark { width: 30px; height: auto; display: block; }
-.velo-strip__note { position: absolute; left: 16px; font-size: 11.5px; font-weight: 400; color: var(--ta-text-mute); }
-.velo-strip__brand { font-size: 14px; font-weight: 400; }
+.app-footer { flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--ta-line); background: var(--ta-surface); font-size: 18px; font-weight: 600; color: var(--ta-text); letter-spacing: -.01em; }
+.app-footer__brandmark { display: flex; align-items: center; gap: 10px; }
+.app-footer__mark { width: 22px; height: auto; display: block; }
+.app-footer__note { position: absolute; left: 16px; font-size: 11.5px; font-weight: 400; color: var(--ta-text-mute); }
+.app-footer__brand { font-size: 14px; font-weight: 400; color: var(--ta-text-soft); }
 
 /* hero — compact, no banner */
 .cx-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -3029,6 +3047,10 @@
   font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
   color: currentColor;
+  /* Before the variable font finishes loading, the ligature text itself
+     (e.g. "mail") briefly renders in a fallback font wider than the icon's
+     own box — clip it instead of letting it spill into neighbouring text. */
+  overflow: hidden;
 }
 
 /* ---------- Interview Calendar (TAInterviewsPage) ---------- */

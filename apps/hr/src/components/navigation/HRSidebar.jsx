@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import Icon from '../common/Icon.jsx';
-import logo from '../../assets/ccentrik-logo.png';
+import logo from '../../assets/arise-logo.png';
 import { listVerifications } from '../../api/verification.js';
 import { listOnboardingCases } from '../../api/onboarding.js';
 import { listOnboardingTasks } from '../../api/onboardingTasks.js';
@@ -75,8 +75,8 @@ export default function HRSidebar({ open, collapsed, onToggleCollapse, onNavigat
       </button>
 
       <div className="hr-brand">
-        <img className="hr-brand__logo" src={logo} alt="Ccentrik" />
-        <span className="hr-brand__badge" aria-hidden="true">C</span>
+        <img className="hr-brand__logo" src={logo} alt="ARISE" />
+        <span className="hr-brand__badge" aria-hidden="true">A</span>
         <span className="hr-brand__text">
           <span className="hr-brand__sub">HR Portal</span>
         </span>

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCandidateAuth } from '../context/CandidateAuthContext.jsx';
 import { ROLE_META } from '../constants/roles.js';
 import AuthHeroLayout from '../components/auth/AuthHeroLayout.jsx';
+import AuthChrome from '../components/layout/AuthChrome.jsx';
 import { useGoogleSignIn } from '../components/auth/useGoogleSignIn.js';
 import { emailError } from '../utils/validation.js';
 import { isAuthReturn, hasStoredCandidateSession, returnErrorMessage, cleanAuthUrl } from '../utils/authFlow.js';
@@ -12,15 +13,6 @@ import { isAuthReturn, hasStoredCandidateSession, returnErrorMessage, cleanAuthU
 function homeForRole(role) {
   return ROLE_META[role]?.home || '/candidate';
 }
-
-// This app owns the recruitment journey only — onboarding and beyond live in
-// the separate HR application (docs/requirements/02-two-application-architecture.md).
-const JOURNEY = [
-  { label: 'Applied', icon: 'FileText', desc: 'All in one place', c: '#60a5fa', c2: '#2563eb' },
-  { label: 'Screening', icon: 'Eye', desc: 'Find the right fit', c: '#a78bfa', c2: '#7c3aed' },
-  { label: 'Interview', icon: 'CalendarDays', desc: 'Coordinate with ease', c: '#f472b6', c2: '#db2777' },
-  { label: 'Offer', icon: 'FileCheck', desc: 'Move forward fast', c: '#fbbf24', c2: '#f59e0b' },
-];
 
 /* The public candidate sign-in — Careers-facing, warm and simple. Talent
    Acquisition has its own separate page at /ta/login (different look, own copy) —
@@ -111,64 +103,62 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthHeroLayout
-      theme="candidate"
-      floatIn={{ icon: 'UserRound', label: 'New Applicant' }}
-      floatOut={{ icon: 'FileCheck', label: 'Offer sent!' }}
-      title={<>Find your next<br /><span>opportunity here.</span></>}
-      subtitle="Apply in minutes and track every step, from application to offer."
-      journey={JOURNEY}
-      tags="Careers at Ccentrik"
-      panelTitle="Join Ccentrik Careers"
-      panelLede="Sign up with Google to apply for a role and track every step — or sign in if you already have an account."
-      error={googleError}
-      notConfigured={!configured}
-      configured={configured}
-      signing={signing}
-      authLoading={authLoading}
-      onGoogleClick={trigger}
-      googleFirst
-      googleLabel="Sign up with Google"
-      signingLabel="Opening Google…"
-      crossLink={(
-        <button type="button" className="wsauth__google" style={{ marginTop: 10 }} onClick={trigger} disabled={!configured || signing || authLoading}>
-          Already have an account? Sign in with Google
-        </button>
-      )}
-      footer="New here? Sign up with Google and your candidate account is created automatically. Returning candidates are signed in to the account they already have."
-    >
-      <form onSubmit={submitPassword} noValidate>
-        {formError && (
-          <div className="wsauth__alert" role="alert">
-            <Icon name="AlertCircle" size={15} /> {formError}
-          </div>
+    <AuthChrome>
+      <AuthHeroLayout
+        theme="candidate"
+        panelTitle="Join ARISE Careers"
+        panelLede="Sign up with Google to apply for a role and track every step — or sign in if you already have an account."
+        error={googleError}
+        notConfigured={!configured}
+        configured={configured}
+        signing={signing}
+        authLoading={authLoading}
+        onGoogleClick={trigger}
+        googleFirst
+        googleLabel="Sign up with Google"
+        signingLabel="Opening Google…"
+        crossLink={(
+          <button type="button" className="wsauth__google" style={{ marginTop: 10 }} onClick={trigger} disabled={!configured || signing || authLoading}>
+            Already have an account? Sign in with Google
+          </button>
         )}
-        <label className="wsauth__field">
-          <span className="wsauth__label">Email</span>
-          <span className="wsauth__box">
-            <input
-              type="email" autoComplete="username" placeholder="you@example.com"
-              value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email"
-            />
-          </span>
-        </label>
-        <label className="wsauth__field">
-          <span className="wsauth__label">Password</span>
-          <span className="wsauth__box">
-            <input
-              type={showPw ? 'text' : 'password'} autoComplete="current-password"
-              placeholder="Enter your password" value={password}
-              onChange={(e) => setPassword(e.target.value)} aria-label="Password"
-            />
-            <button type="button" className="wsauth__eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
-              <Icon name={showPw ? 'EyeOff' : 'Eye'} size={16} />
-            </button>
-          </span>
-        </label>
-        <button type="submit" className="wsauth__submit" disabled={!configured || submitting}>
-          {submitting ? <><span className="wsauth__spinner" /> Signing in…</> : <>Sign in <Icon name="ArrowRight" size={16} /></>}
-        </button>
-      </form>
-    </AuthHeroLayout>
+        footer="New here? Sign up with Google and your candidate account is created automatically. Returning candidates are signed in to the account they already have."
+      >
+        <form onSubmit={submitPassword} noValidate>
+          {formError && (
+            <div className="wsauth__alert" role="alert">
+              <Icon name="AlertCircle" size={15} /> {formError}
+            </div>
+          )}
+          <label className="wsauth__field">
+            <span className="wsauth__label">Email</span>
+            <span className="wsauth__box">
+              <Icon name="Mail" size={16} className="wsauth__prefix" />
+              <input
+                type="email" autoComplete="username" placeholder="you@example.com"
+                value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email"
+              />
+            </span>
+          </label>
+          <label className="wsauth__field">
+            <span className="wsauth__label">Password</span>
+            <span className="wsauth__box">
+              <Icon name="Lock" size={16} className="wsauth__prefix" />
+              <input
+                type={showPw ? 'text' : 'password'} autoComplete="current-password"
+                placeholder="Enter your password" value={password}
+                onChange={(e) => setPassword(e.target.value)} aria-label="Password"
+              />
+              <button type="button" className="wsauth__eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
+                <Icon name={showPw ? 'EyeOff' : 'Eye'} size={16} />
+              </button>
+            </span>
+          </label>
+          <button type="submit" className="wsauth__submit" disabled={!configured || submitting}>
+            {submitting ? <><span className="wsauth__spinner" /> Signing in…</> : <>Sign in <Icon name="ArrowRight" size={16} /></>}
+          </button>
+        </form>
+      </AuthHeroLayout>
+    </AuthChrome>
   );
 }

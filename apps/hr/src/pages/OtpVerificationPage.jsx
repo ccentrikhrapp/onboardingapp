@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/common/Icon.jsx';
-import markColor from '../assets/ccentrik-logo.png';
+import markColor from '../assets/arise-logo.png';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendSuperAdminOtp, verifySuperAdminOtp } from '../api/superAdminOtp.js';
 
@@ -98,7 +98,7 @@ export default function OtpVerificationPage() {
   return (
     <div className="wsauth" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', minHeight: '100vh', boxSizing: 'border-box', overflowX: 'hidden', padding: 24, background: '#f4f5f7' }}>
       <div className="wsauth__panel" style={{ width: '100%', maxWidth: 440, background: '#fff', borderRadius: 16, padding: 32, boxShadow: '0 8px 30px rgba(15,23,41,.08)' }}>
-        <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="Ccentrik" />
+        <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="ARISE" />
         <h2>Verify Your Identity</h2>
         <p className="wsauth__lede">
           We&rsquo;ve sent a 6-digit verification code to your registered email address{maskedEmail ? <> (<strong>{maskedEmail}</strong>)</> : null}.

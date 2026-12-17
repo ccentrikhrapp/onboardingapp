@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import logo from '../assets/ccentrik-logo.png';
+import logo from '../assets/arise-logo.png';
 
 const CONTACT = 'ccentrikhrapp@gmail.com';
 
 const PRIVACY = [
-  ['Who we are', 'This Ccentrik Recruitment Portal is used by Ccentrik to receive job applications, run interviews and hand accepted candidates over to onboarding.'],
+  ['Who we are', 'This ARISE Recruitment Portal is used by Ccentrik to receive job applications, run interviews and hand accepted candidates over to onboarding.'],
   ['What we collect', 'Candidates: the details and documents you submit with an application. Staff: name, work email and role. When you sign in with Google we receive your name, email address and profile picture.'],
   ['How we use Google access', 'When Ccentrik staff sign in with Google they may grant permission to send email (gmail.send) and to create calendar events with a Google Meet link (calendar.events). We use these only to send workflow emails such as interview invitations, offers and document requests from the staff member\'s own account, and to create the interview meeting they scheduled. We never read, list, search or delete your emails or calendar, and we do not use this access for advertising.'],
   ['Google API Limited Use', 'Our use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.'],
@@ -27,9 +27,9 @@ export default function LegalPage({ kind }) {
   return (
     <div style={{ minHeight: '100vh', background: '#f4f5f7', padding: '32px 16px', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: 760, margin: '0 auto', background: '#fff', borderRadius: 16, padding: '32px 36px', boxShadow: '0 8px 30px rgba(15,23,41,.08)', color: '#1f2430', lineHeight: 1.6 }}>
-        <Link to="/"><img src={logo} alt="Ccentrik" style={{ height: 40 }} /></Link>
+        <Link to="/"><img src={logo} alt="ARISE" style={{ height: 40 }} /></Link>
         <h1 style={{ margin: '18px 0 4px' }}>{isPrivacy ? 'Privacy Policy' : 'Terms of Service'}</h1>
-        <p style={{ color: '#6b7280', marginTop: 0 }}>Ccentrik Recruitment Portal · Last updated 20 September 2026</p>
+        <p style={{ color: '#6b7280', marginTop: 0 }}>ARISE Recruitment Portal · Last updated 20 September 2026</p>
         {sections.map(([title, body]) => (
           <section key={title}>
             <h2 style={{ fontSize: 18, marginBottom: 4 }}>{title}</h2>

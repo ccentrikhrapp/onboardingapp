@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom';
 import Icon from '../common/Icon.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
-import logo from '../../assets/ccentrik-logo.png';
+import logo from '../../assets/arise-logo.png';
 import { useApp } from '../../context/AppContext.jsx';
 import { ROLE_META } from '../../constants/roles.js';
 
@@ -27,7 +27,7 @@ export default function TATopNav2() {
   return (
     <header className="ta-topnav2">
       <div className="ta-topnav2__brand">
-        <img src={logo} alt="Ccentrik" className="ta-topnav2__logo" />
+        <img src={logo} alt="ARISE" className="ta-topnav2__logo" />
       </div>
 
       <nav className="ta-topnav2__nav">

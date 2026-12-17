@@ -51,8 +51,9 @@
 .hr-shell {
   display: grid;
   grid-template-columns: var(--hr-sidebar-w) minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
   width: 100%;
+  overflow: hidden;
   transition: grid-template-columns 0.2s ease;
   background: var(--hr-bg);
   color: var(--hr-text);
@@ -234,8 +235,21 @@
 .hr-main {
   grid-column: 2;
   min-width: 0; /* lets the column actually shrink to its track instead of overflowing it */
+  height: 100vh;
   display: flex; flex-direction: column;
-  overflow-x: hidden;
+  overflow: hidden;
+}
+
+/* The scrollable region between the topbar and the footer. flex:1 so it
+   takes whatever height .hr-main has left; min-height:0 so it can actually
+   shrink and scroll internally instead of growing to its content's height
+   (the same flex-item gotcha .hr-page's min-width:0 comment below explains,
+   just on the other axis) — without it the footer gets pushed off-screen
+   instead of staying pinned to the viewport bottom. */
+.hr-scroll {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
 }
 
 .hr-topbar {
@@ -307,11 +321,11 @@
 .hr-page { padding: 14px 28px 80px; max-width: 1720px; width: 100%; min-width: 0; margin: 0 auto; box-sizing: border-box; }
 .hr-shell .page-body { padding: 0; max-width: none; margin: 0; }
 
-.velo-strip { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--hr-line); background: var(--hr-surface); font-size: 18px; font-weight: 600; color: var(--hr-text); letter-spacing: -.01em; }
-.velo-strip__brandmark { display: flex; align-items: center; gap: 10px; }
-.velo-strip__mark { width: 30px; height: auto; display: block; }
-.velo-strip__note { position: absolute; right: 16px; font-size: 11.5px; font-weight: 400; color: var(--hr-text-mute); }
-.velo-strip__brand { font-size: 14px; font-weight: 400; }
+.app-footer { flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--hr-line); background: var(--hr-surface); font-size: 18px; font-weight: 600; color: var(--hr-text); letter-spacing: -.01em; }
+.app-footer__brandmark { display: flex; align-items: center; gap: 10px; }
+.app-footer__mark { width: 22px; height: auto; display: block; }
+.app-footer__note { position: absolute; right: 16px; font-size: 11.5px; font-weight: 400; color: var(--hr-text-mute); }
+.app-footer__brand { font-size: 14px; font-weight: 400; color: var(--hr-text-soft); }
 .hr-page__title { font-size: 20px; font-weight: 700; }
 .hr-page__sub { font-size: 12.5px; color: var(--hr-text-soft); margin-top: 3px; }
 .hr-page__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }

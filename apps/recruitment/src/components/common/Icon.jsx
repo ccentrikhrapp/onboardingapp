@@ -13,7 +13,7 @@ const NAME_MAP = {
   ArrowLeft: 'arrow_back', ArrowRight: 'arrow_forward', ArrowUp: 'arrow_upward',
   ArrowDown: 'arrow_downward', ArrowUpRight: 'north_east', MoreHorizontal: 'more_horiz',
   Eye: 'visibility', EyeOff: 'visibility_off', Clock3: 'schedule', MapPin: 'location_on',
-  Mail: 'mail', Phone: 'call', CircleDot: 'radio_button_checked', Circle: 'circle',
+  Mail: 'mail', Phone: 'call', Lock: 'lock', CircleDot: 'radio_button_checked', Circle: 'circle',
   Check: 'check', X: 'close', ChevronLeft: 'chevron_left', ChevronRight: 'chevron_right',
   ChevronDown: 'expand_more', ChevronUp: 'expand_less', Menu: 'menu', History: 'history',
   Sparkles: 'auto_awesome', AlertCircle: 'error', AlertTriangle: 'warning', Info: 'info',

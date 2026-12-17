@@ -32,7 +32,7 @@
   gap: clamp(15px, 2.6vh, 28px);
   padding: clamp(38px, 6vh, 70px) clamp(28px, 4.2vw, 60px);
   color: #fff; text-align: center;
-  background: linear-gradient(150deg, #1e40af 0%, #3730a3 46%, #1d4ed8 76%, #2563eb 100%);
+  background: linear-gradient(150deg, #0b1f4d 0%, #14326e 46%, #1d4ed8 76%, #2563eb 100%);
   background-size: 220% 220%;
   animation: ws-shift 22s ease-in-out infinite;
 }
@@ -55,7 +55,7 @@
 .wsauth__blob--2 {
   width: 42vw; height: 42vw; max-width: 500px; max-height: 500px;
   bottom: -19vw; left: -15vw;
-  background: radial-gradient(circle, rgba(129, 140, 248, 0.5), transparent 64%);
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.5), transparent 64%);
   animation: ws-blob 24s ease-in-out infinite alternate-reverse;
 }
 .wsauth__blob--3 {
@@ -78,7 +78,16 @@
 .wsauth__logo--lg {
   position: relative; z-index: 1;
   width: clamp(148px, 21%, 224px); height: auto;
-  mix-blend-mode: screen;
+}
+/* The source PNG is a blue wordmark on transparent — force it to a clean
+   white silhouette for the dark aside instead of relying on blend modes,
+   which washed out against this panel's lighter gradient stops. */
+.wsauth__logo--white { filter: brightness(0) invert(1); }
+.wsauth__logo-sub {
+  position: relative; z-index: 1; margin-top: -8px;
+  font-size: clamp(10.5px, 0.95vw, 12.5px); font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(219, 234, 254, 0.75);
 }
 .wsauth__pitch { position: relative; z-index: 1; max-width: 560px; }
 .wsauth__pitch h1 {

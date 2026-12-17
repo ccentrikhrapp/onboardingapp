@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom';
 import ProfileMenu from './ProfileMenu.jsx';
 import { useCandidateAuth } from '../../context/CandidateAuthContext.jsx';
 import { useGoogleSignIn } from '../auth/useGoogleSignIn.js';
-import logo from '../../assets/ccentrik-logo.png';
+import logo from '../../assets/arise-logo.png';
 
 function GoogleG() {
   return (
@@ -28,7 +28,7 @@ export default function CandidateHeader() {
     <header className="cx-header">
       <div className="cx-header__inner">
         <div className="cx-brand">
-          <img className="cx-brand__logo" src={logo} alt="Ccentrik" />
+          <img className="cx-brand__logo" src={logo} alt="ARISE" />
           <span className="cx-brand__sub">Careers</span>
         </div>
 

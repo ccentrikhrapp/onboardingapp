@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import Icon from '../common/Icon.jsx';
-import logo from '../../assets/ccentrik-logo.png';
+import logo from '../../assets/arise-logo.png';
 import { useApp } from '../../context/AppContext.jsx';
 
 const NAV = [
@@ -23,7 +23,7 @@ export default function TASidebar({ open, onNavigate }) {
       <div className="ta-brand">
         <span className="ta-brand__badge"><img className="ta-brand__logo" src={logo} alt="" /></span>
         <span className="ta-brand__text">
-          <span className="ta-brand__name">Ccentrik</span>
+          <span className="ta-brand__name">ARISE</span>
           <span className="ta-brand__sub">TA Portal</span>
         </span>
       </div>

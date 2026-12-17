@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Suspense } from 'react';
 import { SkeletonPage } from '../components/common/States.jsx';
 import CandidateHeader from '../components/navigation/CandidateHeader.jsx';
-import VeloStrip from '../components/common/VeloStrip.jsx';
+import BrandFooter from '../components/common/BrandFooter.jsx';
 
 export default function CandidateLayout() {
   const { pathname } = useLocation();
@@ -12,7 +12,7 @@ export default function CandidateLayout() {
       <main className="cx-main route-view" key={pathname}>
         <Suspense fallback={<div className="cx-page"><SkeletonPage /></div>}><Outlet /></Suspense>
       </main>
-      <VeloStrip note="© 2026 Ccentrik · Recruitment & Onboarding" />
+      <BrandFooter note="© 2026 Ccentrik · Recruitment & Onboarding" />
     </div>
   );
 }

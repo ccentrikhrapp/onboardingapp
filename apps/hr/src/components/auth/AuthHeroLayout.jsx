@@ -1,6 +1,5 @@
 import Icon from '../common/Icon.jsx';
-import markWhite from '../../assets/centrik-logo-white.png';
-import markColor from '../../assets/ccentrik-logo.png';
+import ariseLogo from '../../assets/arise-logo.png';
 
 /**
  * The two-pane sign-in shell — same pattern and quality bar as the
@@ -43,7 +42,8 @@ export default function AuthHeroLayout({
           <span className="wsfloat__check"><Icon name="Check" size={11} /></span>
         </figure>
 
-        <img className="wsauth__logo wsauth__logo--lg" src={markWhite} alt="Ccentrik" />
+        <img className="wsauth__logo wsauth__logo--lg wsauth__logo--white" src={ariseLogo} alt="ARISE" />
+        <span className="wsauth__logo-sub">by Ccentrik</span>
 
         <div className="wsauth__pitch">
           <h1>{title}</h1>
@@ -71,7 +71,7 @@ export default function AuthHeroLayout({
 
       <main className="wsauth__main">
         <div className="wsauth__panel">
-          <img className="wsauth__logo wsauth__logo--sm" src={markColor} alt="Ccentrik" />
+          <img className="wsauth__logo wsauth__logo--sm" src={ariseLogo} alt="ARISE" />
           <h2>{panelTitle}</h2>
           <p className="wsauth__lede">{panelLede}</p>
 
