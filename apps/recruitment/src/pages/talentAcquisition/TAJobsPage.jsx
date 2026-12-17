@@ -254,7 +254,7 @@ export default function TAJobsPage() {
       />
 
       {isSuperAdmin && pickedJobs.length > 0 && (
-        <div className="ta-card" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+        <div className="ta-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
           <span className="ta-cell-strong">{pickedJobs.length} selected</span>
           <Button variant="danger" icon="Trash2" onClick={removeSelectedJobs}>Delete selected</Button>
           <Button variant="ghost" onClick={() => setPickedJobs([])}>Clear selection</Button>

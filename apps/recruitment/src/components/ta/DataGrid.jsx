@@ -57,10 +57,8 @@ export default function DataGrid({ columns, rows, renderRow, sort, onSort, title
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       {c.label}
-                      {c.sortable && (
-                        sort?.key === c.key
-                          ? <Icon name={sort.dir === 'asc' ? 'ArrowUp' : 'ArrowDown'} size={12} />
-                          : <Icon name="ArrowUpDown" size={12} className="ta-sorticon--idle" />
+                      {c.sortable && sort?.key === c.key && (
+                        <Icon name={sort.dir === 'asc' ? 'ArrowUp' : 'ArrowDown'} size={12} />
                       )}
                     </span>
                   </th>

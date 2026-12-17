@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import TAHeader from '../../components/ta/TAHeader.jsx';
@@ -18,21 +18,17 @@ import { pipelineStatus, PIPELINE_STATUS_TONE } from '../../utils/pipelineForm.j
 import { SkeletonPage, SkeletonBlock, SkeletonLine } from '../../components/common/States.jsx';
 import { formatCurrencyINR, formatDateTime } from '../../utils/format.js';
 
-// Total/Relevant Experience and Current/Expected CTC each get their own
-// sortable column (numeric, not alphabetic) — kept distinct rather than
-// combined into one cell, per the table-design brief. Notice, Location,
-// offer-in-hand, hiring location, expected availability, added-by and
-// activity history still live in the drawer that opens on row click.
+// Relevant Exp., Current/Expected CTC and Last Updated move into the row's
+// expandable detail panel (toggled from the actions column) so the table
+// keeps to columns that fit most screens without horizontal scrolling.
+// Notice, Location, offer-in-hand, hiring location, expected availability,
+// added-by and activity history still live in the drawer that opens on row click.
 const COLUMNS = [
   { key: 'name', label: 'Name', sortable: true },
   { key: 'code', label: 'Pipeline ID', sortable: true },
   { key: 'position', label: 'Applied Job / Position', sortable: true },
   { key: 'totalExp', label: 'Total Exp.', sortable: true },
-  { key: 'relevantExp', label: 'Relevant Exp.', sortable: true },
-  { key: 'currentCtc', label: 'Current CTC', sortable: true },
-  { key: 'expectedCtc', label: 'Expected CTC', sortable: true },
   { key: 'statusLabel', label: 'Status', sortable: true },
-  { key: 'updatedAt', label: 'Last Updated', sortable: true },
   { key: 'actions', label: '' },
 ];
 
@@ -47,6 +43,9 @@ export default function PipelineCandidatesPage() {
   const { role } = useApp();
   const isSuperAdmin = role === 'admin';
   const [picked, setPicked] = useState([]);
+  // Which row's secondary details (relevant exp, CTC, last updated) are
+  // expanded inline — one at a time, mirroring TAJobsPage's table.
+  const [expandedId, setExpandedId] = useState(null);
   const [sp, setSp] = useSearchParams();
   const [rows, setRows] = useState(null);
   const [selectedId, setSelectedId] = useState(sp.get('open'));
@@ -147,7 +146,7 @@ export default function PipelineCandidatesPage() {
       />
 
       {isSuperAdmin && picked.length > 0 && (
-        <div className="ta-card" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+        <div className="ta-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
           <span className="ta-cell-strong">{picked.length} selected</span>
           <Button variant="danger" icon="Trash2" onClick={removeSelected}>Delete selected</Button>
           <Button variant="ghost" onClick={() => setPicked([])}>Clear selection</Button>
@@ -168,47 +167,68 @@ export default function PipelineCandidatesPage() {
           onSort={view.onSort}
           pager={{ page: view.page, pageSize: view.pageSize, total: view.total, onPage: view.setPage }}
           empty={{ icon: 'Users', title: 'No pipeline candidates', message: all.length ? 'Try changing the filters or search.' : 'Add candidates you want to keep in touch with for future openings.' }}
-          renderRow={(r) => (
-            <tr key={r.id} onClick={() => setSelectedId(r.id)} style={{ cursor: 'pointer' }}>
-              {isSuperAdmin && (
-                <td onClick={(e) => e.stopPropagation()}>
-                  <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)}
-                    onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />
-                </td>
-              )}
-              <td>
-                <span className="ta-cell-cand__name">{r.name}</span>
-              </td>
-              <td><Tag tone="grey">{r.code}</Tag></td>
-              <td>
-                <span className="ta-cell-strong">{r.position}</span><br />
-                <span className="ta-cell-sub">{r.organisation}</span>
-              </td>
-              <td className="ta-cell-mute">{r.totalExp} yrs</td>
-              <td className="ta-cell-mute">{r.relevantExp} yrs</td>
-              <td className="ta-cell-strong">{formatCurrencyINR(r.currentCtc)}</td>
-              <td className="ta-cell-strong">
-                {formatCurrencyINR(r.expectedCtc)}
-                {r.offerLabel === 'Yes' && <> <Tag tone="green">Offer in hand</Tag></>}
-              </td>
-              <td><Tag tone={PIPELINE_STATUS_TONE[r.statusLabel]}>{r.statusLabel}</Tag></td>
-              <td className="ta-cell-mute">{formatDateTime(r.updatedAt)}</td>
-              <td>
-                <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
-                  <RowMenu items={[
-                    ...(r.status !== 'moved' ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(r) }] : []),
-                    ...(r.status === 'active' ? [{ label: 'Move to Job Candidate', icon: 'ArrowRightLeft', onClick: () => setMoving(r) }] : []),
-                    ...(r.status !== 'moved' ? [{
-                      label: r.status === 'archived' ? 'Restore' : 'Archive',
-                      icon: r.status === 'archived' ? 'ArchiveRestore' : 'Archive',
-                      onClick: () => toggleArchive(r),
-                    }] : []),
-                  ]} />
-                  <button className="ta-iconbtn" onClick={() => setSelectedId(r.id)} aria-label={`View ${r.name}`} title="View details"><Icon name="ChevronRight" size={17} /></button>
-                </span>
-              </td>
-            </tr>
-          )}
+          renderRow={(r) => {
+            const expanded = expandedId === r.id;
+            return (
+              <Fragment key={r.id}>
+                <tr onClick={() => setSelectedId(r.id)} style={{ cursor: 'pointer' }}>
+                  {isSuperAdmin && (
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)}
+                        onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />
+                    </td>
+                  )}
+                  <td>
+                    <span className="ta-cell-cand__name">{r.name}</span>
+                  </td>
+                  <td><Tag tone="grey">{r.code}</Tag></td>
+                  <td>
+                    <span className="ta-cell-strong">{r.position}</span><br />
+                    <span className="ta-cell-sub">{r.organisation}</span>
+                  </td>
+                  <td className="ta-cell-mute">{r.totalExp} yrs</td>
+                  <td><Tag tone={PIPELINE_STATUS_TONE[r.statusLabel]}>{r.statusLabel}</Tag></td>
+                  <td>
+                    <span className="ta-rowactions" onClick={(e) => e.stopPropagation()}>
+                      <RowMenu items={[
+                        ...(r.status !== 'moved' ? [{ label: 'Edit', icon: 'Pencil', onClick: () => setEditing(r) }] : []),
+                        ...(r.status === 'active' ? [{ label: 'Move to Job Candidate', icon: 'ArrowRightLeft', onClick: () => setMoving(r) }] : []),
+                        ...(r.status !== 'moved' ? [{
+                          label: r.status === 'archived' ? 'Restore' : 'Archive',
+                          icon: r.status === 'archived' ? 'ArchiveRestore' : 'Archive',
+                          onClick: () => toggleArchive(r),
+                        }] : []),
+                      ]} />
+                      <button
+                        className="ta-iconbtn" aria-label={expanded ? 'Hide details' : 'Show more details'}
+                        onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : r.id); }}
+                      >
+                        <Icon name={expanded ? 'ChevronUp' : 'ChevronDown'} size={17} />
+                      </button>
+                      <button className="ta-iconbtn" onClick={() => setSelectedId(r.id)} aria-label={`View ${r.name}`} title="View details"><Icon name="ChevronRight" size={17} /></button>
+                    </span>
+                  </td>
+                </tr>
+                {expanded && (
+                  <tr className="ta-row-expanded" onClick={(e) => e.stopPropagation()}>
+                    <td colSpan={isSuperAdmin ? 7 : 6}>
+                      <div className="ta-row-expanded__grid">
+                        <div><span className="ta-cell-sub">Relevant Exp.</span><br />{r.relevantExp} yrs</div>
+                        <div><span className="ta-cell-sub">Current CTC</span><br />{formatCurrencyINR(r.currentCtc)}</div>
+                        <div>
+                          <span className="ta-cell-sub">Expected CTC</span><br />
+                          {formatCurrencyINR(r.expectedCtc)}
+                          {r.offerLabel === 'Yes' && <> <Tag tone="green">Offer in hand</Tag></>}
+                        </div>
+                        <div><span className="ta-cell-sub">Last Updated</span><br />{formatDateTime(r.updatedAt)}</div>
+                      </div>
+                      <Button variant="ghost" iconRight="ArrowRight" onClick={() => setSelectedId(r.id)}>Open full details</Button>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          }}
         />
       )}
 
