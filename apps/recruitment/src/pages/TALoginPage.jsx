@@ -8,6 +8,7 @@ import AuthChrome from '../components/layout/AuthChrome.jsx';
 import { useGoogleSignIn } from '../components/auth/useGoogleSignIn.js';
 import { emailError } from '../utils/validation.js';
 import { isAuthReturn, hasStoredSession, returnErrorMessage, cleanAuthUrl, SIGN_IN_FAILED, NOT_AUTHORIZED } from '../utils/authFlow.js';
+import { setTaRememberMe } from '../lib/supabase.js';
 
 function homeForRole(role) {
   return ROLE_META[role]?.home || '/candidate';
@@ -23,6 +24,11 @@ export default function TALoginPage() {
   const [email, setEmail] = useState(() => { try { return new URLSearchParams(window.location.search).get('email') || ''; } catch { return ''; } });
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  // Default stays true so this matches existing behaviour (always
+  // persisted) unless someone actively unchecks it — see lib/supabase.js's
+  // taAwareStorage for what this actually controls (localStorage vs.
+  // sessionStorage for the session itself, not just a UI preference).
+  const [rememberMe, setRememberMe] = useState(true);
   const [formError, setFormError] = useState(() => {
     // Set by AuthContext when a disabled account was just signed out.
     try {
@@ -98,6 +104,7 @@ export default function TALoginPage() {
       return;
     }
     setSubmitting(true);
+    setTaRememberMe(rememberMe);
     const { error } = await signInWithPassword(trimmedEmail, password);
     if (error) {
       setFormError(
@@ -120,7 +127,7 @@ export default function TALoginPage() {
         configured={configured}
         signing={signing}
         authLoading={authLoading}
-        onGoogleClick={trigger}
+        onGoogleClick={() => { setTaRememberMe(rememberMe); trigger(); }}
         footer="For internal use by the ARISE Talent Acquisition team."
       >
         <form onSubmit={submitPassword} noValidate>
@@ -161,12 +168,18 @@ export default function TALoginPage() {
               </button>
             </span>
           </label>
-          <button
-            type="button" className="wsauth__forgot"
-            onClick={forgot}
-          >
-            Forgot password?
-          </button>
+          <div className="wsauth__row">
+            <label className="wsauth__remember">
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
+              Remember me
+            </label>
+            <button
+              type="button" className="wsauth__forgot"
+              onClick={forgot}
+            >
+              Forgot password?
+            </button>
+          </div>
           <button type="submit" className="wsauth__submit" disabled={!configured || submitting}>
             {submitting ? <><span className="wsauth__spinner" /> Signing in…</> : <>Sign in <Icon name="ArrowRight" size={16} /></>}
           </button>

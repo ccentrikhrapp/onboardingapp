@@ -3083,6 +3083,35 @@
 }
 .ta-minical__day.is-selected.has-events::after { background: #fff; }
 
+/* Month view (TAInterviewsPage's MonthGrid) — same date math as the mini
+   calendar above, but full-size with an event-count badge per day since
+   this is a primary view, not a side-panel picker. */
+.ta-monthgrid { padding: 14px; }
+.ta-monthgrid__dow {
+  display: grid; grid-template-columns: repeat(7, 1fr); text-align: center;
+  font-size: 11.5px; font-weight: 600; color: var(--ta-text-soft); margin-bottom: 6px;
+}
+.ta-monthgrid__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ta-monthgrid__cell {
+  aspect-ratio: 1; border: 1px solid var(--ta-line); border-radius: 10px; background: var(--ta-surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font: inherit; cursor: pointer; color: var(--ta-text); position: relative;
+}
+.ta-monthgrid__cell.is-blank { border: 0; background: none; cursor: default; }
+.ta-monthgrid__cell:hover:not(.is-blank) { background: var(--ta-surface-soft); }
+.ta-monthgrid__cell.is-selected { border-color: var(--ta-coral); box-shadow: inset 0 0 0 1px var(--ta-coral); }
+.ta-monthgrid__num { font-size: 13px; font-weight: 600; }
+.ta-monthgrid__cell.is-today .ta-monthgrid__num { color: var(--ta-coral-ink, var(--ta-coral)); }
+.ta-monthgrid__count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; background: var(--ta-coral); color: #fff;
+}
+@media (max-width: 700px) {
+  .ta-monthgrid__cell { gap: 1px; }
+  .ta-monthgrid__num { font-size: 11px; }
+}
+
 .ta-icalendar__main .ta-card__body { padding: 0; overflow-x: auto; }
 
 .ta-weekgrid {

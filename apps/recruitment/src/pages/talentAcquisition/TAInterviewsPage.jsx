@@ -72,6 +72,44 @@ function EventCard({ round, style, onClick }) {
   );
 }
 
+/* Full month view — same date math as MiniMonth but larger, and showing an
+   event-count badge per day instead of just a dot, since this is the
+   primary view rather than a side-panel picker. Clicking a day selects it
+   (updates the Selected Day panel) without forcing a view switch. */
+function MonthGrid({ month, selected, today, onPick, countByDay }) {
+  const first = startOfMonth(month);
+  const firstWeekday = (first.getDay() + 6) % 7; // Monday = 0
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(month.getFullYear(), month.getMonth(), d));
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  return (
+    <div className="ta-monthgrid">
+      <div className="ta-monthgrid__dow">
+        {DAY_LABELS.map((d) => <span key={d}>{d}</span>)}
+      </div>
+      <div className="ta-monthgrid__grid">
+        {cells.map((d, i) => {
+          if (!d) return <span key={`blank-${i}`} className="ta-monthgrid__cell is-blank" />;
+          const count = countByDay.get(d.toDateString()) || 0;
+          return (
+            <button
+              type="button" key={d.toISOString()}
+              className={`ta-monthgrid__cell${sameDay(d, selected) ? ' is-selected' : ''}${sameDay(d, today) ? ' is-today' : ''}`}
+              onClick={() => onPick(d)}
+            >
+              <span className="ta-monthgrid__num">{d.getDate()}</span>
+              {count > 0 && <span className="ta-monthgrid__count">{count}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function MiniMonth({ month, selected, onPick, onPrevMonth, onNextMonth, markedDays }) {
   const first = startOfMonth(month);
   const firstWeekday = (first.getDay() + 6) % 7; // Monday = 0
@@ -122,6 +160,7 @@ function MiniMonth({ month, selected, onPick, onPrevMonth, onNextMonth, markedDa
 export default function TAInterviewsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('calendar'); // calendar | upcoming | past
+  const [calendarView, setCalendarView] = useState('week'); // week | day | month
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [miniMonth, setMiniMonth] = useState(() => startOfMonth(new Date()));
   const [rounds, setRounds] = useState(null); // null = loading
@@ -135,8 +174,9 @@ export default function TAInterviewsPage() {
     let from;
     let to;
     if (activeTab === 'calendar') {
-      from = weekStart;
-      to = addDays(weekStart, 7);
+      if (calendarView === 'day') { from = new Date(selectedDay); from.setHours(0, 0, 0, 0); to = addDays(from, 1); }
+      else if (calendarView === 'month') { from = startOfMonth(miniMonth); to = new Date(miniMonth.getFullYear(), miniMonth.getMonth() + 1, 1); }
+      else { from = weekStart; to = addDays(weekStart, 7); }
     } else if (activeTab === 'upcoming') {
       from = new Date();
       to = addDays(new Date(), 90);
@@ -148,9 +188,10 @@ export default function TAInterviewsPage() {
       .then((list) => { if (!cancelled) setRounds(activeTab === 'past' ? [...list].reverse() : list); })
       .catch(() => { if (!cancelled) setRounds([]); });
     return () => { cancelled = true; };
-  }, [activeTab, weekStart, refreshKey]);
+  }, [activeTab, calendarView, weekStart, selectedDay, miniMonth, refreshKey]);
 
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const gridDays = calendarView === 'day' ? [selectedDay] : weekDays;
 
   const roundsByDay = useMemo(() => {
     const map = new Map();
@@ -163,6 +204,12 @@ export default function TAInterviewsPage() {
   }, [rounds]);
 
   const markedDays = useMemo(() => new Set((rounds || []).map((r) => new Date(r.scheduled_at).toDateString())), [rounds]);
+
+  const countByDay = useMemo(() => {
+    const map = new Map();
+    for (const [key, list] of roundsByDay) map.set(key, list.length);
+    return map;
+  }, [roundsByDay]);
 
   const selectedDayRounds = useMemo(
     () => (roundsByDay.get(selectedDay.toDateString()) || []).slice().sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)),
@@ -234,21 +281,66 @@ export default function TAInterviewsPage() {
 
           <Card
             className="ta-icalendar__main"
-            title={`${weekDays[0].toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} – ${weekDays[6].toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`}
+            title={
+              calendarView === 'day'
+                ? selectedDay.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+                : calendarView === 'month'
+                  ? miniMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+                  : `${weekDays[0].toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} – ${weekDays[6].toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`
+            }
             action={(
-              <span style={{ display: 'flex', gap: 6 }}>
-                <button type="button" className="ta-iconbtn" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label="Previous week"><Icon name="ChevronLeft" size={16} /></button>
-                <button type="button" className="ta-btn ta-btn--ghost ta-btn--sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>Today</button>
-                <button type="button" className="ta-iconbtn" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label="Next week"><Icon name="ChevronRight" size={16} /></button>
+              <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <span className="ta-btnrow">
+                  {['week', 'day', 'month'].map((v) => (
+                    <button
+                      key={v} type="button"
+                      className={`ta-btn ta-btn--sm${calendarView === v ? '' : ' ta-btn--ghost'}`}
+                      onClick={() => setCalendarView(v)}
+                    >
+                      {v[0].toUpperCase() + v.slice(1)}
+                    </button>
+                  ))}
+                </span>
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button" className="ta-iconbtn" aria-label="Previous"
+                    onClick={() => {
+                      if (calendarView === 'day') setSelectedDay((d) => { const n = addDays(d, -1); setWeekStart(startOfWeek(n)); return n; });
+                      else if (calendarView === 'month') setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1));
+                      else setWeekStart((w) => addDays(w, -7));
+                    }}
+                  ><Icon name="ChevronLeft" size={16} /></button>
+                  <button
+                    type="button" className="ta-btn ta-btn--ghost ta-btn--sm"
+                    onClick={() => {
+                      const now = new Date();
+                      setSelectedDay(now); setWeekStart(startOfWeek(now)); setMiniMonth(startOfMonth(now));
+                    }}
+                  >Today</button>
+                  <button
+                    type="button" className="ta-iconbtn" aria-label="Next"
+                    onClick={() => {
+                      if (calendarView === 'day') setSelectedDay((d) => { const n = addDays(d, 1); setWeekStart(startOfWeek(n)); return n; });
+                      else if (calendarView === 'month') setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1));
+                      else setWeekStart((w) => addDays(w, 7));
+                    }}
+                  ><Icon name="ChevronRight" size={16} /></button>
+                </span>
               </span>
             )}
           >
             {rounds === null ? (
               <p className="ta-cell-mute">Loading…</p>
+            ) : calendarView === 'month' ? (
+              <MonthGrid
+                month={miniMonth} selected={selectedDay} today={new Date()}
+                countByDay={countByDay}
+                onPick={(d) => { setSelectedDay(d); setWeekStart(startOfWeek(d)); }}
+              />
             ) : (
-              <div className="ta-weekgrid">
+              <div className="ta-weekgrid" style={calendarView === 'day' ? { gridTemplateColumns: '56px minmax(300px, 1fr)' } : undefined}>
                 <div className="ta-weekgrid__corner" />
-                {weekDays.map((d) => (
+                {gridDays.map((d) => (
                   <button
                     type="button" key={d.toISOString()}
                     className={`ta-weekgrid__daycol-head${sameDay(d, new Date()) ? ' is-today' : ''}${sameDay(d, selectedDay) ? ' is-selected' : ''}`}
@@ -266,7 +358,7 @@ export default function TAInterviewsPage() {
                     </div>
                   ))}
                 </div>
-                {weekDays.map((d) => (
+                {gridDays.map((d) => (
                   <div key={d.toISOString()} className="ta-weekgrid__daycol">
                     {hourRows.map((h) => <div key={h} className="ta-weekgrid__slot" />)}
                     {(roundsByDay.get(d.toDateString()) || []).map((r) => {

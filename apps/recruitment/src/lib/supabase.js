@@ -62,6 +62,35 @@ const pathLooksLikeStaff =
 const intent = readAuthIntent();
 const isStaffCallback = intent === 'ta' ? true : intent === 'candidate' ? false : pathLooksLikeStaff;
 
+// TA login's "Remember me": Supabase's own `persistSession` option is fixed
+// at client-creation time, so it can't be toggled per sign-in — this storage
+// adapter is the standard workaround. The preference itself always lives in
+// localStorage (so it survives the full-page redirect round trip for Google
+// sign-in); the SESSION goes to localStorage when remembered (survives
+// closing the browser) or sessionStorage when not (gone once the tab/browser
+// closes) — set it with setTaRememberMe before either sign-in path runs.
+const TA_REMEMBER_KEY = 'ccx-ta-remember';
+export function setTaRememberMe(remember) {
+  try { localStorage.setItem(TA_REMEMBER_KEY, remember ? '1' : '0'); } catch { /* private mode — defaults to remembered below */ }
+}
+function taRemembered() {
+  try { return localStorage.getItem(TA_REMEMBER_KEY) !== '0'; } catch { return true; }
+}
+const taAwareStorage = {
+  getItem: (key) => {
+    try { return sessionStorage.getItem(key) ?? localStorage.getItem(key); } catch { return null; }
+  },
+  setItem: (key, value) => {
+    try {
+      if (taRemembered()) { localStorage.setItem(key, value); sessionStorage.removeItem(key); }
+      else { sessionStorage.setItem(key, value); localStorage.removeItem(key); }
+    } catch { /* private mode — session just won't persist across a reload */ }
+  },
+  removeItem: (key) => {
+    try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch { /* ignore */ }
+  },
+};
+
 export const supabase = createClient(
   url || 'http://localhost:54321',
   anonKey || 'public-anon-key',
@@ -71,6 +100,7 @@ export const supabase = createClient(
       autoRefreshToken: true,
       detectSessionInUrl: isStaffCallback,
       storageKey: TA_STORAGE_KEY,
+      storage: taAwareStorage,
     },
   }
 );

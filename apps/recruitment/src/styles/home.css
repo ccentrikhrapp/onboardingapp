@@ -146,6 +146,17 @@
 }
 .wsauth__forgot:hover { color: var(--ws-accent-hover); }
 
+/* Remember me + Forgot password share one row (TA login only) — the
+   standalone "Use a different account" .wsauth__forgot elsewhere keeps its
+   own margin above untouched. */
+.wsauth__row { display: flex; align-items: center; justify-content: space-between; margin: -2px 0 18px; }
+.wsauth__row .wsauth__forgot { margin: 0; }
+.wsauth__remember {
+  display: flex; align-items: center; gap: 7px; cursor: pointer;
+  font-size: 13px; color: var(--ws-ink);
+}
+.wsauth__remember input { accent-color: var(--ws-accent); width: 15px; height: 15px; cursor: pointer; }
+
 .wsauth__submit {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; height: 48px;
