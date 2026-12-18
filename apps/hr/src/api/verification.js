@@ -41,3 +41,11 @@ export async function getVerificationSummary(sourceApplicationId) {
   const rows = await supabase.from('verification_summaries').select('*').eq('source_application_id', sourceApplicationId).limit(1).then(unwrap);
   return rows?.[0] || null;
 }
+
+/** Permanently deletes every document_verifications row (and its event
+    history) for this candidate's application — Super Admin always, HR only
+    while the delete-access toggle is on (migration
+    20261218110000_hr_delete_access.sql enforces both server-side). */
+export function deletePreOfferCandidate(sourceApplicationId) {
+  return supabase.rpc('delete_pre_offer_candidate', { p_application_id: sourceApplicationId }).then(unwrap);
+}

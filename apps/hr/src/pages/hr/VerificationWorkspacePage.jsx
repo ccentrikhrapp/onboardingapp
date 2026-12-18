@@ -9,7 +9,9 @@ import Toolbar from '../../components/kit/Toolbar.jsx';
 import HRStageNav from '../../components/navigation/HRStageNav.jsx';
 import { Modal } from '../../components/common/Modal.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { listVerificationsForApplication, getVerificationDocumentUrl } from '../../api/verification.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { ROLES } from '../../constants/roles.js';
+import { listVerificationsForApplication, getVerificationDocumentUrl, deletePreOfferCandidate } from '../../api/verification.js';
 import { verifyDocument } from '../../api/verify.js';
 import { getOnboardingCaseByApplicationId, getEmployeeForCase } from '../../api/onboarding.js';
 import { SkeletonBlock } from '../../components/kit/Skeleton.jsx';
@@ -110,9 +112,12 @@ export default function VerificationWorkspacePage() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { role, hrCanDelete } = useAuth();
+  const canDelete = role === ROLES.ADMIN || (role === ROLES.HR && hrCanDelete);
   const [docs, setDocs] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [activeDoc, setActiveDoc] = useState(null);
   const [tab, setTab] = useState('action');
   const [query, setQuery] = useState('');
@@ -190,6 +195,21 @@ export default function VerificationWorkspacePage() {
   const approved = (docs || []).filter((d) => d.status === 'approved').length;
   const total = (docs || []).length;
 
+  const doDelete = async () => {
+    const ok = window.confirm(`Permanently delete ${first?.candidate_name || 'this candidate'}'s pre-offer documents? This removes every document and its review history for this application. This can't be undone.`);
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await deletePreOfferCandidate(applicationId);
+      toast.success('Candidate deleted.');
+      navigate('/hr/verification');
+    } catch (e) {
+      toast.error(e.message || 'Could not delete this candidate.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const tabs = useMemo(() => [
     { key: 'action', label: 'Action Required' },
     { key: 'all', label: 'All Documents' },
@@ -228,7 +248,16 @@ export default function VerificationWorkspacePage() {
         <td><Tag tone={clTone}>{clLabel}</Tag></td>
         <td><Tag tone={meta.tone}>{meta.label}</Tag></td>
         <td style={{ textAlign: 'right' }}>
-          <Button variant="ghost" icon="Eye" onClick={() => setActiveDoc(doc)}>Review</Button>
+          <Button
+            variant="ghost"
+            icon="Eye"
+            onClick={() => {
+              setActiveDoc(doc);
+              if (doc.kind === 'document') viewDoc(doc);
+            }}
+          >
+            Review
+          </Button>
         </td>
       </tr>
     );
@@ -241,6 +270,11 @@ export default function VerificationWorkspacePage() {
         subtitle={first ? `${first.job_title} · ${first.application_code}` : ''}
         backTo="/hr/verification"
         backLabel="Pre-Offer Candidates"
+        action={first && canDelete && (
+          <Button variant="danger" icon="Trash2" onClick={doDelete} disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Delete'}
+          </Button>
+        )}
       />
 
       {error && <Card><p className="text-secondary">{error}</p></Card>}

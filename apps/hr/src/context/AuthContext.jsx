@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured, SITE_URL } from '../lib/supabase.js';
 import { recordLogin } from '../api/team.js';
+import { getAppSettings, setHrDeleteEnabled as setHrDeleteEnabledApi } from '../api/settings.js';
 import { ROLES } from '../constants/roles.js';
 
 // Scoped to one browser tab and to the session that earned it (see
@@ -32,6 +33,11 @@ export function AuthProvider({ children }) {
   // refresh (same user, new access token) doesn't get mistaken for a fresh
   // sign-in — see the `else` branch below.
   const loadedUserIdRef = useRef(null);
+  // Whether plain HR users currently have delete access to pre-offer
+  // candidates, onboarding cases and employees — a Super Admin-only toggle
+  // in Settings (see DeleteAccessCard.jsx and migration
+  // 20261218110000_hr_delete_access.sql).
+  const [hrCanDelete, setHrCanDeleteState] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -177,6 +183,24 @@ export function AuthProvider({ children }) {
 
   const otpRequired = profile?.role === ROLES.ADMIN && !!sessionId && otpVerifiedSessionId !== sessionId;
 
+  useEffect(() => {
+    let cancelled = false;
+    if (isSupabaseConfigured && profile?.role) {
+      getAppSettings()
+        .then((s) => !cancelled && setHrCanDeleteState(s.hrCanDelete))
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [profile?.role]);
+
+  const setHrDeleteEnabled = useCallback(async (enabled) => {
+    const s = await setHrDeleteEnabledApi(enabled);
+    setHrCanDeleteState(s.hrCanDelete);
+    return s.hrCanDelete;
+  }, []);
+
   const markOtpVerified = () => {
     if (!sessionId) return;
     try { sessionStorage.setItem(OTP_VERIFIED_KEY, sessionId); } catch { /* private mode */ }
@@ -194,6 +218,8 @@ export function AuthProvider({ children }) {
       otpRequired,
       markOtpVerified,
       loading,
+      hrCanDelete,
+      setHrDeleteEnabled,
       // Signing in only asks Google for basic identity (name + email), so there
       // is no "unverified app" warning at login. Sending email needs more and is
       // requested once, on purpose, from inside the portal via connectGoogle.
@@ -223,7 +249,7 @@ export function AuthProvider({ children }) {
         return supabase.auth.signOut();
       },
     }),
-    [session, profile, loading, mustChangePassword, otpRequired]
+    [session, profile, loading, mustChangePassword, otpRequired, hrCanDelete, setHrDeleteEnabled]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

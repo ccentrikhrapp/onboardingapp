@@ -13,9 +13,10 @@ import {
   listEmployeesWithTasks, listTasksForEmployee, listOnboardingEvents, updateOnboardingTask,
   listSuperAdmins, notifySuperAdmin, notifyAccountsIt, updateEmployeeDetails, uploadEmployeePhoto, getEmployeePhotoUrl,
 } from '../../api/onboardingTasks.js';
-import { getOnboardingCase } from '../../api/onboarding.js';
+import { getOnboardingCase, deleteEmployee } from '../../api/onboarding.js';
 import { formatDate, formatDateTime } from '../../utils/format.js';
 import { SkeletonPage } from '../../components/kit/Skeleton.jsx';
+import { ROLES } from '../../constants/roles.js';
 
 const TASK_STATUS_META = {
   not_started: { label: 'Not started', tone: 'grey' },
@@ -65,12 +66,14 @@ const MANDATORY = ['joining_date', 'department', 'designation', 'phone', 'blood_
 export default function EmployeeDetailPage() {
   const { employeeId } = useParams();
   const navigate = useNavigate();
-  const { role } = useAuth();
+  const { role, hrCanDelete } = useAuth();
   const toast = useToast();
   const [remote, setRemote] = useState({ loading: true, employees: [], tasks: [], events: [], admins: [] });
   const [busy, setBusy] = useState(null);
   const [photoUrl, setPhotoUrl] = useState(null);
   const [sourceApplicationId, setSourceApplicationId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = role === ROLES.ADMIN || (role === ROLES.HR && hrCanDelete);
 
   const load = () => {
     Promise.all([listEmployeesWithTasks(), listTasksForEmployee(employeeId), listOnboardingEvents(employeeId), listSuperAdmins().catch(() => [])])
@@ -106,6 +109,21 @@ export default function EmployeeDetailPage() {
     finally { setBusy(null); }
   };
 
+  const doDelete = async () => {
+    const ok = window.confirm(`Permanently delete ${employee?.full_name || 'this employee'}'s record? This removes the employee and their onboarding task/activity history. This can't be undone.`);
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await deleteEmployee(employeeId);
+      toast.success('Employee deleted.');
+      navigate('/hr/employees');
+    } catch (e) {
+      toast.error(e.message || 'Could not delete this employee.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   if (remote.loading) return <SkeletonPage />;
   if (!employee) return <Card><p className="hr-cell-sub">Employee not found.</p></Card>;
 
@@ -135,7 +153,15 @@ export default function EmployeeDetailPage() {
           </button>
         )}
       </div>
-      <HRHeader title={employee.full_name} subtitle={`${employee.employee_code} · ${employee.designation || '—'}${employee.department ? ` · ${employee.department}` : ''}`} />
+      <HRHeader
+        title={employee.full_name}
+        subtitle={`${employee.employee_code} · ${employee.designation || '—'}${employee.department ? ` · ${employee.department}` : ''}`}
+        action={canDelete && (
+          <Button variant="danger" icon="Trash2" onClick={doDelete} disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Delete'}
+          </Button>
+        )}
+      />
 
       <HRStageNav stages={[
         { key: 'documents', label: 'Pre-Offer Documents', state: 'done', onClick: sourceApplicationId && (() => navigate(`/hr/applications/${sourceApplicationId}`)) },

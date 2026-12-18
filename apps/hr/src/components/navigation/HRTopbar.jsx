@@ -4,7 +4,7 @@ import Icon from '../common/Icon.jsx';
    profile) live in HRTopNav above this, not here — mirrors TA's
    TATopbar/TATopNav3 split. */
 export default function HRTopbar({ head }) {
-  if (!head?.title && !head?.subtitle && !head?.search && !head?.backTo) return null;
+  if (!head?.title && !head?.subtitle && !head?.search && !head?.backTo && !head?.action) return null;
   return (
     <header className="hr-topbar">
       <div className="hr-topbar__head">
@@ -18,6 +18,7 @@ export default function HRTopbar({ head }) {
       </div>
 
       {head?.search && <div className="global-search">{head.search}</div>}
+      {head?.action && <div style={{ marginLeft: 'auto' }}>{head.action}</div>}
     </header>
   );
 }

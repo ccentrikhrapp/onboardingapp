@@ -75,3 +75,18 @@ export async function createEmployee(onboardingCase, { joiningDate, department, 
   });
   return employee;
 }
+
+/** Permanently deletes an onboarding case and everything attached to it
+    (documents, joining profile). Refused server-side if an employee record
+    already exists from this case — delete that first — and to anyone
+    without delete access (Super Admin always, HR only while the
+    delete-access toggle is on; see 20261218110000_hr_delete_access.sql). */
+export function deleteOnboardingCase(caseId) {
+  return supabase.rpc('delete_onboarding_case', { p_case_id: caseId }).then(unwrap);
+}
+
+/** Permanently deletes an employee record and its onboarding task/activity
+    history. Same delete-access rule as deleteOnboardingCase. */
+export function deleteEmployee(employeeId) {
+  return supabase.rpc('delete_employee', { p_employee_id: employeeId }).then(unwrap);
+}

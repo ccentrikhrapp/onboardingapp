@@ -7,7 +7,10 @@ import DataGrid from '../../components/kit/DataGrid.jsx';
 import Toolbar from '../../components/kit/Toolbar.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { useCollectionView } from '../../hooks/useCollectionView.js';
-import { listVerifications } from '../../api/verification.js';
+import { listVerifications, deletePreOfferCandidate } from '../../api/verification.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import { ROLES } from '../../constants/roles.js';
 
 /* Group the flat document_verifications rows into one row per candidate
    application — this is the "Pre-Offer Candidates" queue (docs/requirements/
@@ -51,8 +54,12 @@ function formatDate(iso) {
 
 export default function VerificationQueuePage() {
   const navigate = useNavigate();
+  const { role, hrCanDelete } = useAuth();
+  const toast = useToast();
   const [rawRows, setRawRows] = useState(null);
   const [error, setError] = useState('');
+
+  const canDelete = role === ROLES.ADMIN || (role === ROLES.HR && hrCanDelete);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +70,18 @@ export default function VerificationQueuePage() {
   }, []);
 
   const groups = useMemo(() => groupByApplication(rawRows || []), [rawRows]);
+
+  const doDelete = async (g) => {
+    const ok = window.confirm(`Permanently delete ${g.candidateName || 'this candidate'}'s pre-offer documents? This removes every document and its review history for this application. This can't be undone.`);
+    if (!ok) return;
+    try {
+      await deletePreOfferCandidate(g.applicationId);
+      setRawRows((prev) => (prev || []).filter((r) => r.source_application_id !== g.applicationId));
+      toast.success('Candidate deleted.');
+    } catch (e) {
+      toast.error(e.message || 'Could not delete this candidate.');
+    }
+  };
 
   const view = useCollectionView(groups, {
     searchFields: ['candidateName', 'jobTitle', 'applicationCode'],
@@ -119,6 +138,17 @@ export default function VerificationQueuePage() {
             </td>
             <td>
               <span className="hr-rowactions" onClick={(e) => e.stopPropagation()}>
+                {canDelete && (
+                  <button
+                    type="button"
+                    className="hr-iconbtn"
+                    onClick={() => doDelete(g)}
+                    aria-label="Delete candidate"
+                    title="Delete candidate"
+                  >
+                    <Icon name="Trash2" size={16} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="hr-iconbtn"

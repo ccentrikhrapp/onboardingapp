@@ -11,7 +11,9 @@ import DocumentPreviewModal from '../../components/common/DocumentPreviewModal.j
 import { Modal } from '../../components/common/Modal.jsx';
 import HRStageNav from '../../components/navigation/HRStageNav.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getOnboardingCase, createEmployee, activityForCase, getEmployeeForCase } from '../../api/onboarding.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { ROLES } from '../../constants/roles.js';
+import { getOnboardingCase, createEmployee, activityForCase, getEmployeeForCase, deleteOnboardingCase } from '../../api/onboarding.js';
 import {
   listOnboardingDocuments, requestOnboardingDocuments, verifyOnboardingDocument, getOnboardingDocumentUrl,
 } from '../../api/onboardingDocuments.js';
@@ -61,6 +63,9 @@ export default function HRCandidateDetailPage() {
   const { candidateId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { role, hrCanDelete } = useAuth();
+  const canDelete = role === ROLES.ADMIN || (role === ROLES.HR && hrCanDelete);
+  const [deleting, setDeleting] = useState(false);
 
   const [item, setItem] = useState(null);
   const [error, setError] = useState('');
@@ -178,6 +183,21 @@ export default function HRCandidateDetailPage() {
   const missingMandatory = ['Name', 'Designation', 'Department', 'Joining date']
     .filter((label) => !joiningConfirmFields.find(([l]) => l === label)?.[1]);
 
+  const doDelete = async () => {
+    const ok = window.confirm(`Permanently delete ${item.candidate_name || 'this candidate'}'s onboarding case? This removes the case and every onboarding document attached to it. This can't be undone.`);
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await deleteOnboardingCase(candidateId);
+      toast.success('Onboarding case deleted.');
+      navigate('/hr/candidates');
+    } catch (e) {
+      toast.error(e.message || 'Could not delete this onboarding case.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const confirmJoining = async () => {
     setConfirmOpen(false);
     setBusy(true);
@@ -203,6 +223,11 @@ export default function HRCandidateDetailPage() {
         subtitle={`${item.job_title || ''}${item.department ? ` · ${item.department}` : ''}`}
         backTo="/hr/candidates"
         backLabel="Candidates"
+        action={canDelete && (
+          <Button variant="danger" icon="Trash2" onClick={doDelete} disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Delete'}
+          </Button>
+        )}
       />
 
       <div className="hr-progress-row">

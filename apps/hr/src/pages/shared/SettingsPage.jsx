@@ -1,5 +1,6 @@
 import { useAuth } from '../../context/AuthContext.jsx';
 import Button from '../../components/kit/Button.jsx';
+import DeleteAccessCard from '../../components/settings/DeleteAccessCard.jsx';
 
 export default function SettingsPage() {
   const { signOut } = useAuth();
@@ -15,6 +16,7 @@ export default function SettingsPage() {
           <Button variant="ghost" icon="LogOut" onClick={() => signOut()}>Sign out</Button>
         </div>
       </div>
+      <DeleteAccessCard />
     </div>
   );
 }
