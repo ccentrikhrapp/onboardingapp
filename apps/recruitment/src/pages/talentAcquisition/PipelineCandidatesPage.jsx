@@ -39,8 +39,14 @@ const STATUS_OPTIONS = ['Active', 'Reminder Due', 'Moved to Job Candidate', 'Arc
 export default function PipelineCandidatesPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { role } = useApp();
-  const isSuperAdmin = role === 'admin';
+  const { role, taCanDelete } = useApp();
+  // Was Super Admin only; TA Head gets the same admin-tier delete rights as
+  // jobs/candidates already have, and a plain TA may delete pipeline
+  // candidates once a TA Head/Super Admin turns that on in Settings — RLS
+  // (pipeline_candidates_delete_ta_scoped) already restricts a plain TA's
+  // delete to candidates THEY created, and pipeline_can_see means a plain
+  // TA only ever sees their own candidates in this list anyway.
+  const canDeletePipeline = role === 'admin' || role === 'admin_ta' || (role === 'ta' && taCanDelete);
   const [picked, setPicked] = useState([]);
   const [rows, setRows] = useState(null);
   const [editing, setEditing] = useState(null); // candidate | 'new'
@@ -127,7 +133,7 @@ export default function PipelineCandidatesPage() {
             <Button icon="UserPlus" onClick={() => setEditing('new')}>Add Candidate</Button>
           </span>
         )}
-        selection={isSuperAdmin && picked.length > 0 ? {
+        selection={canDeletePipeline && picked.length > 0 ? {
           count: picked.length,
           label: `${picked.length} selected`,
           children: (
@@ -144,7 +150,7 @@ export default function PipelineCandidatesPage() {
         <div style={{ padding: 24 }}><SkeletonBlock lines={3} /></div>
       ) : (
         <DataGrid
-          columns={isSuperAdmin ? [{ key: '_pick', label: (
+          columns={canDeletePipeline ? [{ key: '_pick', label: (
             <input type="checkbox" aria-label="Select all on this page"
               checked={view.rows.length > 0 && view.rows.every((r) => picked.includes(r.id))}
               onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...view.rows.map((r) => r.id)])] : picked.filter((id) => !view.rows.some((r) => r.id === id)))} />
@@ -156,7 +162,7 @@ export default function PipelineCandidatesPage() {
           empty={{ icon: 'Users', title: 'No pipeline candidates', message: all.length ? 'Try changing the filters or search.' : 'Add candidates you want to keep in touch with for future openings.' }}
           renderRow={(r) => (
             <tr key={r.id} onClick={() => navigate(`/ta/pipeline/${r.id}`)} style={{ cursor: 'pointer' }}>
-              {isSuperAdmin && (
+              {canDeletePipeline && (
                 <td onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)}
                     onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} />

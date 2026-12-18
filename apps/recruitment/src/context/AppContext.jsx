@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useAuth } from './AuthContext.jsx';
 import { listAllJobs, getJob as getJobApi, createJob as createJobApi, updateJob as updateJobApi, deleteJob as deleteJobApi, setJobStatus as setJobStatusApi, reopenJob as reopenJobApi, logJobAssignment, logJobCreated, logJobStatusChanged, logJobDeadlineUpdated } from '../api/jobs.js';
 import { jobFromDb } from '../api/mappers.js';
+import { getAppSettings, setTaDeleteEnabled as setTaDeleteEnabledApi } from '../api/settings.js';
 
 /**
  * Thin app-wide state: role/profile come straight from real auth, jobs come
@@ -14,6 +15,29 @@ export function AppProvider({ children }) {
   const auth = useAuth();
 
   const [liveJobs, setLiveJobs] = useState(null);
+  // Whether plain TA users currently have delete access to candidates, jobs
+  // and pipeline candidates — a TA Head/Super Admin-only toggle in Settings
+  // (see DeleteAccessCard.jsx and migration 20261218090000_ta_delete_settings.sql).
+  const [taCanDelete, setTaCanDeleteState] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (auth.configured && auth.role) {
+      getAppSettings()
+        .then((s) => !cancelled && setTaCanDeleteState(s.taCanDelete))
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.configured, auth.role]);
+
+  const setTaDeleteEnabled = useCallback(async (enabled) => {
+    const s = await setTaDeleteEnabledApi(enabled);
+    setTaCanDeleteState(s.taCanDelete);
+    return s.taCanDelete;
+  }, []);
+
   const reloadJobs = useCallback(() => {
     if (!auth.configured) return Promise.resolve();
     return listAllJobs()
@@ -153,9 +177,11 @@ export function AppProvider({ children }) {
       deleteJob,
       setJobStatus,
       reopenJob,
+      taCanDelete,
+      setTaDeleteEnabled,
       ...selectors,
     }),
-    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, setJobStatus, reopenJob, selectors]
+    [auth.role, auth.profile, auth.configured, auth.loading, auth.otpRequired, auth.signOut, reloadJobs, createJob, updateJob, deleteJob, setJobStatus, reopenJob, taCanDelete, setTaDeleteEnabled, selectors]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

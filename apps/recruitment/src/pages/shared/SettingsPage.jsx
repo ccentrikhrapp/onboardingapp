@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import GoogleWorkspaceCard from '../../components/settings/GoogleWorkspaceCard.jsx';
 import TeamsSettingsCard from '../../components/settings/TeamsSettingsCard.jsx';
 import EmailSettingsCard from '../../components/settings/EmailSettingsCard.jsx';
+import DeleteAccessCard from '../../components/settings/DeleteAccessCard.jsx';
 
 export default function SettingsPage() {
   const { profile } = useApp();
@@ -19,6 +20,7 @@ export default function SettingsPage() {
       <GoogleWorkspaceCard />
       <TeamsSettingsCard />
       <EmailSettingsCard />
+      <DeleteAccessCard />
     </div>
   );
 }

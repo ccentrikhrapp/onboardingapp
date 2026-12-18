@@ -134,10 +134,13 @@ export function movePipelineCandidate({ pipelineCandidateId, jobId, hiringLocati
   return callFn('move-pipeline-candidate', { body: { pipelineCandidateId, jobId, hiringLocation } });
 }
 
-/** Super Admin only: permanently delete pipeline candidates (their activity history goes with them).
-    The database refuses the delete for anyone else, so a short count means "not allowed". */
+/** Permanently delete pipeline candidates (their activity history goes with them).
+    Allowed for Super Admin / TA Head always, and for a plain TA deleting their
+    own candidates once the "TA can delete" setting is on (see
+    migration 20261218090000_ta_delete_settings.sql). The database refuses the
+    delete for anyone else, so a short count means "not allowed". */
 export async function deletePipelineCandidates(ids) {
   const rows = await supabase.from('pipeline_candidates').delete().in('id', ids).select('id').then(unwrap);
-  if (rows.length !== ids.length) throw new Error('Some candidates could not be deleted. Only a Super Admin can delete them.');
+  if (rows.length !== ids.length) throw new Error('Some candidates could not be deleted. You may not have permission to delete them.');
   return rows.length;
 }

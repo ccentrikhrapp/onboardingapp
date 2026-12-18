@@ -95,9 +95,12 @@ const COLUMNS = [
 export default function TACandidatesPage() {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
-  const { role } = useApp();
+  const { role, profile, taCanDelete } = useApp();
   const toast = useToast();
   const isSuperTa = role === 'admin' || role === 'admin_ta'; // admin-tier — master prompt §33-35, §74
+  // A plain TA can delete an application assigned to them once a TA Head /
+  // Super Admin has turned that on in Settings (DeleteAccessCard.jsx).
+  const canDeleteRow = (r) => isSuperTa || (role === 'ta' && taCanDelete && r.assignedTo === profile?.id);
 
   const [previewId, setPreviewId] = useState(null);
   const [datePreset, setDatePreset] = useState('all');
@@ -406,7 +409,7 @@ export default function TACandidatesPage() {
                   <RowMenu items={[
                     { label: 'Quick view', icon: 'Eye', onClick: () => setPreviewId(r.candidateId) },
                     { label: 'Email', icon: 'Mail', onClick: () => { window.location.href = `mailto:${r.email}`; } },
-                    ...(isSuperTa ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => doDelete(r) }] : []),
+                    ...(canDeleteRow(r) ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => doDelete(r) }] : []),
                   ]} />
                   <button className="ta-iconbtn" onClick={() => navigate(`/ta/candidates/${r.candidateId}`)} aria-label="Open candidate"><Icon name="ChevronRight" size={17} /></button>
                 </span>

@@ -42,7 +42,7 @@ const STATUS_META = {
 export default function TAJobsPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { jobs, createJob, deleteJob, setJobStatus, role } = useApp();
+  const { jobs, createJob, deleteJob, setJobStatus, role, profile, taCanDelete } = useApp();
   const isSuperAdmin = role === 'admin';
   const [pickedJobs, setPickedJobs] = useState([]);
   // Every TA-workspace role can post a job; a plain TA can only edit a job
@@ -50,10 +50,13 @@ export default function TAJobsPage() {
   // RLS lets them see (jobs_select_ta_assigned_only), so canEditJobs being
   // the same as canCreateJobs is still correct for every row actually
   // rendered here. Deleting a posting stays admin-tier only
-  // (jobs_manage_admin_tier).
+  // (jobs_manage_admin_tier) — unless a TA Head/Super Admin has turned on
+  // the "TA can delete" setting, in which case a plain TA may delete a job
+  // assigned to them (jobs_delete_ta_scoped).
   const canCreateJobs = role === 'ta' || role === 'admin' || role === 'admin_ta';
   const canEditJobs = canCreateJobs;
   const canManageJobs = role === 'admin' || role === 'admin_ta';
+  const canDeleteJob = (j) => canManageJobs || (role === 'ta' && taCanDelete && j.assignedTa === profile?.id);
   const [open, setOpen] = useState(false);
   const [appsByJob, setAppsByJob] = useState({});
 
@@ -330,7 +333,7 @@ export default function TAJobsPage() {
                     // job is never actually left sitting in that state.
                     ...(canEditJobs && j.status === 'published' ? [{ label: 'Close', icon: 'XCircle', onClick: () => changeJobStatus(j, 'closed') }] : []),
                     ...(canManageJobs && (j.status === 'draft' || j.status === 'published') ? [{ label: 'Archive', icon: 'Archive', onClick: () => archiveJob(j) }] : []),
-                    ...(canManageJobs ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
+                    ...(canDeleteJob(j) ? [{ label: 'Delete', icon: 'Trash2', danger: true, onClick: () => removeJob(j) }] : []),
                   ]} />
                   <button
                     className="ta-iconbtn" onClick={() => navigate(`/ta/jobs/${j.id}`)}

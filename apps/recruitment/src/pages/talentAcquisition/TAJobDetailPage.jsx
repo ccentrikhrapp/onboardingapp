@@ -173,16 +173,19 @@ const TABS = [
 export default function TAJobDetailPage() {
   const { jobId } = useParams();
   const navigate = useNavigate();
-  const { getJob, deleteJob, role } = useApp();
+  const { getJob, deleteJob, role, profile, taCanDelete } = useApp();
   // A plain TA only ever gets here for a job assigned to them (RLS
   // jobs_select_ta_assigned_only already hides any other job), and can only
   // edit that same assigned job (jobs_update_ta); admin tier can edit any
-  // job. Deleting stays admin-tier only (jobs_manage_admin_tier).
+  // job. Deleting stays admin-tier only (jobs_manage_admin_tier) — unless a
+  // TA Head/Super Admin has turned on "TA can delete" in Settings, in which
+  // case a plain TA may delete this job too (jobs_delete_ta_scoped).
   const canEditJobs = role === 'ta' || role === 'admin' || role === 'admin_ta';
   const canManageJobs = role === 'admin' || role === 'admin_ta';
   const { configured } = useAuth();
   const toast = useToast();
   const job = getJob(jobId);
+  const canDeleteJob = canManageJobs || (role === 'ta' && taCanDelete && job?.assignedTa === profile?.id);
   const [applicants, setApplicants] = useState([]);
   const [tab, setTab] = useState('details');
   const [events, setEvents] = useState(null);
@@ -260,7 +263,7 @@ export default function TAJobDetailPage() {
         {canEditJobs && (
           <Button variant="ghost" icon="Pencil" onClick={() => navigate(`/ta/jobs/${job.id}/edit`)}>Edit job</Button>
         )}
-        {canManageJobs && (
+        {canDeleteJob && (
           <Button variant="danger" icon="Trash2" onClick={removeJob}>Delete job</Button>
         )}
       </div>
@@ -416,7 +419,7 @@ export default function TAJobDetailPage() {
         <div className="ta-stack">
           {configured && <ApplicationLinkCard jobId={job.id} />}
           {configured && <ConfidentialInviteCard jobId={job.id} />}
-          {canManageJobs && (
+          {canDeleteJob && (
             <Card title="Danger zone">
               <p className="ta-cell-mute" style={{ marginBottom: 10 }}>Deleting this job can't be undone.</p>
               <Button variant="danger" icon="Trash2" onClick={removeJob}>Delete job</Button>
