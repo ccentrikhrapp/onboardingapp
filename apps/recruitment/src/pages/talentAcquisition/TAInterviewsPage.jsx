@@ -246,7 +246,7 @@ export default function TAInterviewsPage() {
           <div className="ta-icalendar__side">
             <MiniMonth
               month={miniMonth}
-              selected={weekStart}
+              selected={selectedDay}
               markedDays={markedDays}
               onPick={(d) => { setWeekStart(startOfWeek(d)); setMiniMonth(startOfMonth(d)); setSelectedDay(d); }}
               onPrevMonth={() => setMiniMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
