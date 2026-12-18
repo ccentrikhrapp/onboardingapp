@@ -1,9 +1,20 @@
 import Icon from '../common/Icon.jsx';
 import Pager from './Pager.jsx';
 
-/* Filter selects + search in one row, with active-filter chips below. */
-export default function Toolbar({ search, filters = [], chips = [], onClearAll, action, pager }) {
-  const hasEnd = action || pager;
+/* Filter selects + search in one row, with active-filter chips below.
+   `selection`: { count, label, children } — when count > 0, replaces
+   `action` in that same slot with the selection count + bulk-action
+   buttons (`children`), so a bulk toolbar is just another state of this
+   same row instead of a separate element appearing below it. */
+export default function Toolbar({ search, filters = [], chips = [], onClearAll, action, selection, pager }) {
+  const selecting = selection && selection.count > 0;
+  const endContent = selecting ? (
+    <span className="hr-toolbar__selection">
+      <span className="hr-cell-strong">{selection.label}</span>
+      {selection.children}
+    </span>
+  ) : action;
+  const hasEnd = endContent || pager;
   return (
     <>
       <div className="hr-toolbar">
@@ -25,7 +36,7 @@ export default function Toolbar({ search, filters = [], chips = [], onClearAll, 
         ))}
         {hasEnd && (
           <div className="hr-toolbar__end">
-            {action}
+            {endContent}
             {pager && <Pager {...pager} compact />}
           </div>
         )}

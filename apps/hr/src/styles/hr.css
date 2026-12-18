@@ -309,9 +309,9 @@
 }
 
 .hr-topbar {
-  min-height: 56px; flex-shrink: 0;
+  min-height: 48px; flex-shrink: 0;
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 28px;
+  padding: 8px 28px;
   background: rgba(250, 248, 244, 0.92);
   backdrop-filter: saturate(180%) blur(8px);
   border-bottom: 1px solid var(--hr-line);
@@ -324,8 +324,8 @@
   font-size: 11px; font-weight: 600; color: var(--hr-blue);
 }
 .hr-topbar__back:hover { color: var(--hr-blue-ink); }
-.hr-topbar__title { font-size: 19px; font-weight: 700; line-height: 1.2; }
-.hr-topbar__sub { font-size: 12px; color: var(--hr-text-soft); margin-top: 1px; }
+.hr-topbar__title { font-size: 18px; font-weight: 700; line-height: 1.15; }
+.hr-topbar__sub { font-size: 12px; color: var(--hr-text-soft); margin-top: 0; }
 .hr-topbar .global-search { flex: 0 1 320px; min-width: 0; }
 .hr-topbar .hr-search { width: 100%; }
 .hr-search {
@@ -375,7 +375,7 @@
    .hr-main's overflow-x:hidden. This was the actual, sole cause of the
    right-edge KPI-card clipping — not the row's own grid/flex sizing, which
    was already correct; the row simply inherited an oversized parent. */
-.hr-page { padding: 14px 28px 80px; max-width: 1720px; width: 100%; min-width: 0; margin: 0 auto; box-sizing: border-box; }
+.hr-page { padding: 10px 28px 80px; max-width: 1720px; width: 100%; min-width: 0; margin: 0 auto; box-sizing: border-box; }
 .hr-shell .page-body { padding: 0; max-width: none; margin: 0; }
 
 .app-footer { flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-top: 1px solid var(--hr-line); background: var(--hr-surface); font-size: 18px; font-weight: 600; color: var(--hr-text); letter-spacing: -.01em; }
@@ -1226,7 +1226,7 @@
 .hr-check input { margin-top: 1px; width: 15px; height: 15px; accent-color: var(--hr-blue); flex-shrink: 0; }
 
 /* ---------- Toolbar / filters ---------- */
-.hr-toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 8px; }
+.hr-toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 6px; }
 .hr-card + .hr-toolbar { margin-top: 14px; }
 .hr-toolbar__end { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 700px) {
@@ -1259,7 +1259,8 @@
 }
 .hr-period:focus { outline: none; border-color: var(--hr-blue); box-shadow: 0 0 0 3px var(--hr-blue-wash); }
 
-.hr-chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+.hr-chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+.hr-toolbar__selection { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hr-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 8px 4px 11px; border-radius: 999px;
